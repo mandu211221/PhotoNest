@@ -64,6 +64,7 @@ DEFAULT_SETTINGS = {
     "catalog_backup_dir": "",  # 카탈로그 백업 폴더 (비우면 data/backups)
     "dup_threshold": 6,        # 유사 중복 판정 해밍 거리 (0~12)
     "thumb_workers": 4,
+    "auto_update_check": True,  # 시작 시 GitHub에서 새 버전 자동 확인
 }
 
 SCHEMA = """

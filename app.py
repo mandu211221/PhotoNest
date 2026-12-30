@@ -23,6 +23,7 @@ import db
 import icons
 import netpaths
 import theme
+import update
 import version
 from ai import AIWorker
 from common import Toast, confirm
@@ -212,6 +213,9 @@ class MainWindow(QMainWindow):
         self.scan_dirty = False
         self.ai_dirty = False
         self.current_key = "photos"
+        self._smoke = False                 # 빌드 검증(--smoke-test) 중에는 업데이트 확인 건너뜀
+        self._update_worker = None          # 릴리스 확인 워커
+        self._update_dl_worker = None       # 업데이트 다운로드 워커
 
         self._scan_timer = QTimer(self)
         self._scan_timer.setInterval(2200)
@@ -320,6 +324,17 @@ class MainWindow(QMainWindow):
         self.lbl_scan = QLabel("준비됨")
         self.lbl_scan.setStyleSheet("color: #69759a; font-size: 11px; background: transparent;")
         sc.addWidget(self.lbl_scan)
+        self.btn_scan_stop_side = QPushButton("  스캔 중지")
+        self.btn_scan_stop_side.setObjectName("ghost")
+        self.btn_scan_stop_side.setIcon(icons.icon("stop", "#fcd577", 14))
+        self.btn_scan_stop_side.setIconSize(QSize(14, 14))
+        self.btn_scan_stop_side.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_scan_stop_side.setToolTip("진행 중인 스캔을 중지합니다")
+        self.btn_scan_stop_side.setStyleSheet(
+            "QPushButton#ghost { padding: 6px 12px; font-size: 12px; border-radius: 10px; }")
+        self.btn_scan_stop_side.clicked.connect(self.stop_scan)
+        self.btn_scan_stop_side.hide()
+        sc.addWidget(self.btn_scan_stop_side)
         self.btn_folders = QPushButton("  라이브러리 폴더 관리")
         self.btn_folders.setObjectName("ghost")
         self.btn_folders.setIcon(icons.icon("folder", "#cfd6ee", 15))
@@ -401,6 +416,16 @@ class MainWindow(QMainWindow):
         self.btn_scan_stop.setStyleSheet("QPushButton#ghost { padding: 3px 12px; font-size: 12px; border-radius: 10px; }")
         self.btn_scan_stop.clicked.connect(self.stop_scan)
         bl.addWidget(self.btn_scan_stop)
+        self.btn_scan_close = QPushButton()
+        self.btn_scan_close.setObjectName("ghost")
+        self.btn_scan_close.setIcon(icons.icon("x", "#aab3cf", 13))
+        self.btn_scan_close.setIconSize(QSize(13, 13))
+        self.btn_scan_close.setFixedSize(28, 28)
+        self.btn_scan_close.setToolTip("이 배너만 숨깁니다 — 스캔은 계속 진행되며 상태는 왼쪽 사이드바에서 확인할 수 있습니다")
+        self.btn_scan_close.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_scan_close.setStyleSheet("QPushButton#ghost { padding: 0px; border-radius: 10px; }")
+        self.btn_scan_close.clicked.connect(self._hide_scan_banner)
+        bl.addWidget(self.btn_scan_close)
         bl.addStretch(1)
         self.scan_banner.hide()
         rl.addWidget(self.scan_banner)
@@ -444,6 +469,7 @@ class MainWindow(QMainWindow):
         self.refresh_sidebar()
         self.show_page("photos")
         self._startup_scan()
+        QTimer.singleShot(1500, self._maybe_auto_update)
 
     # ================================================================== 내비게이션 / 상단바
     def _set_nav(self, key: str):
@@ -688,6 +714,8 @@ class MainWindow(QMainWindow):
         self.scanner.failed.connect(self._on_scan_failed)
         self._scan_started = time.time()
         self.btn_scan_stop.setEnabled(True)
+        self.btn_scan_stop_side.setEnabled(True)
+        self.btn_scan_stop_side.show()
         self.lbl_scan_elapsed.setText("0:00")
         self.lbl_scan.setStyleSheet("color: #b7acff; font-size: 11px; background: transparent;")
         self._update_scan_labels("스캔 준비 중...", "스캔 준비 중...")
@@ -707,7 +735,12 @@ class MainWindow(QMainWindow):
         self._scan_pending_all = False
         self.scanner.stop()
         self.btn_scan_stop.setEnabled(False)
+        self.btn_scan_stop_side.setEnabled(False)
         self._update_scan_labels("스캔을 중지하는 중...", "중지하는 중...")
+
+    def _hide_scan_banner(self):
+        """상단 스캔 배너만 숨긴다. 스캔은 계속 진행되고 상태는 사이드바에 남는다."""
+        self.scan_banner.hide()
 
     def _update_scan_labels(self, text: str, short: str | None = None):
         self._scan_last_text = text
@@ -760,6 +793,7 @@ class MainWindow(QMainWindow):
         self.scanner = None
         self.scan_bar.hide()
         self.scan_banner.hide()
+        self.btn_scan_stop_side.hide()
         errors = list(s.get("errors") or [])
         for info in s.get("roots", []):
             self.scan_root_status[info["id"]] = info
@@ -806,6 +840,7 @@ class MainWindow(QMainWindow):
         self.scanner = None
         self.scan_bar.hide()
         self.scan_banner.hide()
+        self.btn_scan_stop_side.hide()
         self.lbl_scan.setText("스캔 실패")
         self.lbl_scan.setStyleSheet("color: #ff9ab0; font-size: 11px; background: transparent;")
         self.lbl_scan.setToolTip(msg)
@@ -852,6 +887,143 @@ class MainWindow(QMainWindow):
     def settings_saved(self):
         if self.current_key == "backup":
             self.backup_page.refresh()
+
+    # ================================================================== 업데이트
+    def _maybe_auto_update(self):
+        """시작 시 자동 업데이트 확인. 설치형·포터블이고 설정에서 켠 경우에만 수행한다."""
+        if self._closing or self._smoke:
+            return
+        if db.DATA_MODE not in ("installed", "portable"):
+            return  # 소스 실행·테스트 환경에서는 네트워크 확인을 건너뛴다
+        if not self.settings.get("auto_update_check", True):
+            return
+        self.check_for_update(manual=False)
+
+    def check_for_update(self, manual: bool = True):
+        """GitHub Releases에서 최신 버전을 확인한다. 수동이면 결과 토스트, 새 버전이면 업데이트 제안."""
+        if self._update_worker is not None and self._update_worker.isRunning():
+            return
+        if manual:
+            self.settings_page.set_update_status("새 버전을 확인하는 중...")
+        w = update.UpdateCheckWorker(self)
+        self._update_worker = w
+        w.result.connect(lambda info: self._on_update_checked(info, manual))
+        w.failed.connect(lambda msg: self._on_update_check_failed(msg, manual))
+        w.start()
+
+    def _on_update_checked(self, info, manual: bool):
+        self._update_worker = None
+        if manual:
+            self.settings_page.set_update_status("")
+        if info is None:
+            if manual:
+                self.toast("아직 등록된 릴리스가 없습니다 — 다음 버전부터 알림을 받을 수 있습니다", "info", ms=5000)
+            return
+        latest = info.get("version", "")
+        if not update.is_newer(latest, version.VERSION):
+            if manual:
+                self.toast(f"현재 최신 버전입니다 (v{version.VERSION})", "success")
+            return
+        self._offer_update(info, manual)
+
+    def _on_update_check_failed(self, msg: str, manual: bool):
+        self._update_worker = None
+        if manual:
+            self.settings_page.set_update_status("")
+            self.toast(f"업데이트 확인에 실패했습니다: {msg}", "error", ms=6500)
+
+    def _offer_update(self, info: dict, manual: bool):
+        ver = info.get("version", "?")
+        text = f"PhotoNest v{ver} 버전이 있습니다.  (현재 v{version.VERSION})"
+        body = (info.get("body") or "").strip()
+        if body:
+            text += "\n\n" + (body[:400] + "…" if len(body) > 400 else body)
+        if not confirm(self, "새 버전", text, "업데이트", "나중"):
+            if manual:
+                self.toast("업데이트를 나중으로 미뤘습니다", "info")
+            return
+        self._download_update(info)
+
+    def _download_update(self, info: dict):
+        """실행 형태에 맞는 파일을 내려받고 교체를 시작한다."""
+        mode = db.DATA_MODE
+        asset = update.pick_asset(info, mode)
+        if asset is None:
+            import webbrowser
+            webbrowser.open(update.RELEASES_PAGE)
+            self.toast("이 환경에서는 자동 교체가 지원되지 않아 다운로드 페이지를 엽니다", "info", ms=6500)
+            return
+        ver = info.get("version", "?")
+        dest = db.DATA_DIR / "updates" / asset["name"]
+        dlg = QDialog(self)
+        dlg.setWindowTitle("업데이트 다운로드")
+        dlg.setModal(True)
+        v = QVBoxLayout(dlg)
+        v.setContentsMargins(22, 18, 22, 16)
+        v.setSpacing(10)
+        lbl = QLabel(f"v{ver} 다운로드 중...")
+        lbl.setStyleSheet("color: #e8ecfa; font-size: 13px; font-weight: 700;")
+        v.addWidget(lbl)
+        bar = QProgressBar()
+        bar.setRange(0, 0)  # 전체 크기를 모르면 흐르는 표시로 대신한다
+        v.addWidget(bar)
+        row = QHBoxLayout()
+        row.addStretch(1)
+        btn_cancel = QPushButton("취소")
+        btn_cancel.setObjectName("ghost")
+        btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
+        row.addWidget(btn_cancel)
+        v.addLayout(row)
+
+        state = {"ok": None, "err": ""}
+        worker = update.UpdateDownloadWorker(asset["url"], dest, dlg)
+        self._update_dl_worker = worker
+
+        def on_progress(done: int, total: int):
+            if total > 0:
+                if bar.maximum() != total:
+                    bar.setRange(0, total)
+                bar.setValue(done)
+                lbl.setText(f"v{ver} 다운로드 중...  {done / 1048576:,.1f} / {total / 1048576:,.1f} MB")
+            else:
+                lbl.setText(f"v{ver} 다운로드 중...  {done / 1048576:,.1f} MB")
+
+        def on_ok(path: str):
+            state["ok"] = path
+            dlg.accept()
+
+        def on_fail(msg: str):
+            state["err"] = msg
+            dlg.accept()
+
+        def cancel():
+            worker.cancel()
+            btn_cancel.setEnabled(False)
+            lbl.setText("다운로드를 취소하는 중...")
+
+        worker.progress.connect(on_progress)
+        worker.finished_ok.connect(on_ok)
+        worker.failed.connect(on_fail)
+        btn_cancel.clicked.connect(cancel)
+        dlg.finished.connect(lambda _r=None: worker.wait(3000) if worker.isRunning() else None)
+        worker.start()
+        dlg.exec()
+        self._update_dl_worker = None
+
+        path = state["ok"]
+        if not path:
+            err = state["err"]
+            if err and err != "다운로드를 취소했습니다":
+                self.toast(f"업데이트 다운로드 실패: {err}", "error", ms=7000)
+            return
+        p = Path(path)
+        if mode == "installed":
+            update.run_installed_update(p)
+            self.toast("설치 프로그램을 실행합니다 — 설치가 끝나면 PhotoNest가 다시 켜집니다", "info", ms=5000)
+        else:
+            update.run_portable_update(p, Path(sys.executable).resolve().parent, os.getpid())
+            self.toast("포터블 업데이트를 준비했습니다 — PhotoNest가 다시 켜집니다", "info", ms=5000)
+        QTimer.singleShot(800, QApplication.instance().quit)
 
     # ================================================================== 뷰어
     def open_viewer(self, ids: list[int], index: int):
@@ -1022,6 +1194,7 @@ def main():
     theme.apply_theme(app)
     app.setWindowIcon(app_icon())
     win = MainWindow()
+    win._smoke = "--smoke-test" in args   # 스모크 검증 중에는 업데이트 확인을 하지 않는다
     # 레이아웃이 완성된 뒤 한 번 더 크기를 지정해야 지도(WebEngine) 페이지를 열 때
     # 창이 콘텐츠 크기 힌트에 맞춰 임의로 커지는 것을 막을 수 있다.
     win.resize(1480, 920)

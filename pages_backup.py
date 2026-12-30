@@ -1,14 +1,16 @@
 """PhotoNest - 중복 정리 / 지도 / 백업·복구 / 설정 페이지"""
 from __future__ import annotations
 
+import json
 import os
 import time
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QThread, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QPixmap
-from PySide6.QtWidgets import (QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
-                               QProgressBar, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel,
+                               QLineEdit, QProgressBar, QPushButton, QScrollArea, QSizePolicy,
+                               QVBoxLayout, QWidget)
 
 import backup
 import db
@@ -983,6 +985,9 @@ class BackupPage(QWidget):
 
 # ====================================================================== 설정
 class SettingsPage(QWidget):
+    # 내보내기·불러오기 대상 설정 키 (기본 설정 + NAS 하위 폴더)
+    SETTINGS_KEYS = tuple(db.DEFAULT_SETTINGS.keys()) + ("nas_sub",)
+
     def __init__(self, win, parent=None):
         super().__init__(parent)
         self.win = win
@@ -1114,6 +1119,48 @@ class SettingsPage(QWidget):
         r4.addStretch(1)
         cv4.addLayout(r4)
         v.addWidget(c4)
+
+        # ---------- 업데이트
+        c_up, cv_up, _ = card("업데이트", "GitHub에서 새 버전을 확인합니다. 설치형·포터블 모두 새 버전을 내려받아 자동으로 교체할 수 있습니다.", "download")
+        self.chk_auto_update = QCheckBox("프로그램 시작 시 자동으로 새 버전 확인")
+        self.chk_auto_update.setStyleSheet("color: #cfd6ee; font-size: 12px;")
+        self.chk_auto_update.setCursor(Qt.CursorShape.PointingHandCursor)
+        cv_up.addWidget(self.chk_auto_update)
+        r_up = QHBoxLayout()
+        r_up.setSpacing(8)
+        self.btn_update_check = QPushButton("지금 확인")
+        self.btn_update_check.setObjectName("ghost")
+        self.btn_update_check.setIcon(icons.icon("rotate-ccw", "#c8d0ea", 15))
+        self.btn_update_check.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_update_check.clicked.connect(lambda: self.win.check_for_update(manual=True))
+        r_up.addWidget(self.btn_update_check)
+        self.lbl_update_status = QLabel("")
+        self.lbl_update_status.setStyleSheet("color: #8b95b5; font-size: 12px;")
+        r_up.addWidget(self.lbl_update_status, 1)
+        cv_up.addLayout(r_up)
+        v.addWidget(c_up)
+
+        # ---------- 설정 백업 · 복원
+        c_st, cv_st, _ = card("설정 백업 · 복원", "NAS·백업 경로 등 프로그램 설정을 파일로 내보내거나 불러옵니다. 사진·카탈로그·태그 등 데이터는 영향을 받지 않습니다.", "database")
+        r_st = QHBoxLayout()
+        r_st.setSpacing(8)
+        self.btn_settings_export = QPushButton("설정 내보내기")
+        self.btn_settings_export.setObjectName("ghost")
+        self.btn_settings_export.setIcon(icons.icon("upload", "#c8d0ea", 15))
+        self.btn_settings_export.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_settings_export.setToolTip("현재 설정을 JSON 파일로 저장합니다")
+        self.btn_settings_export.clicked.connect(self._export_settings)
+        self.btn_settings_import = QPushButton("설정 불러오기")
+        self.btn_settings_import.setObjectName("ghost")
+        self.btn_settings_import.setIcon(icons.icon("download", "#c8d0ea", 15))
+        self.btn_settings_import.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_settings_import.setToolTip("저장해 둔 설정 파일의 내용으로 현재 설정을 바꿉니다")
+        self.btn_settings_import.clicked.connect(self._import_settings)
+        r_st.addWidget(self.btn_settings_export)
+        r_st.addWidget(self.btn_settings_import)
+        r_st.addStretch(1)
+        cv_st.addLayout(r_st)
+        v.addWidget(c_st)
 
         # ---------- 정보(버전 · 데이터 위치)
         c5, cv5, _ = card("정보", "PhotoNest 버전과 데이터(카탈로그·썸네일·백업) 보관 위치입니다.", "info")
@@ -1270,6 +1317,7 @@ class SettingsPage(QWidget):
         self._update_unc()
         idx = self.cmb_dup.findData(int(s.get("dup_threshold", 6)))
         self.cmb_dup.setCurrentIndex(idx if idx >= 0 else 1)
+        self.chk_auto_update.setChecked(bool(s.get("auto_update_check", True)))
         self.refresh_ai()
         self.refresh_roots()
         self._update_unc()
@@ -1358,10 +1406,68 @@ class SettingsPage(QWidget):
         s["catalog_backup_dir"] = self.ed_cat_dir.text().strip()
         s["backup_root"] = self.ed_backup_root.text().strip()
         s["dup_threshold"] = int(self.cmb_dup.currentData())
+        s["auto_update_check"] = self.chk_auto_update.isChecked()
         db.save_settings(s)
         self.win.settings_saved()
         if not silent:
             self.win.toast("설정을 저장했습니다", "success")
+
+    # ------------------------------------------------------------------ 업데이트 · 설정 백업
+    def set_update_status(self, text: str):
+        self.lbl_update_status.setText(text)
+
+    def _export_settings(self):
+        default = str(Path.home() / "Downloads" / "PhotoNest-settings.json")
+        path, _flt = QFileDialog.getSaveFileName(self, "설정 내보내기", default, "JSON 파일 (*.json)")
+        if not path:
+            return
+        try:
+            self._write_settings_file(path)
+        except OSError as e:
+            self.win.toast(f"설정을 내보내지 못했습니다: {e}", "error", ms=5500)
+            return
+        self.win.toast(f"설정을 내보냈습니다: {path}", "success", ms=5200)
+
+    def _write_settings_file(self, path):
+        data = {
+            "app": "PhotoNest",
+            "version": version.VERSION,
+            "settings": {k: v for k, v in self.win.settings.items() if k in self.SETTINGS_KEYS},
+        }
+        Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def _import_settings(self):
+        path, _flt = QFileDialog.getOpenFileName(self, "설정 불러오기", str(Path.home() / "Downloads"), "JSON 파일 (*.json)")
+        if not path:
+            return
+        try:
+            data = json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            self.win.toast(f"파일을 읽을 수 없습니다: {e}", "error", ms=5500)
+            return
+        self._apply_settings_data(data)
+
+    def _apply_settings_data(self, data, ask: bool = True) -> bool:
+        """백업 JSON 의 설정을 적용한다. ask=False 면 확인 대화상자 없이 즉시 적용(테스트용)."""
+        incoming = data.get("settings") if isinstance(data, dict) else None
+        if not isinstance(incoming, dict):
+            self.win.toast("설정 백업 파일 형식이 올바르지 않습니다", "error", ms=5500)
+            return False
+        clean = {k: v for k, v in incoming.items() if k in self.SETTINGS_KEYS}
+        if not clean:
+            self.win.toast("백업 파일에 적용할 설정이 없습니다", "warning", ms=5000)
+            return False
+        if ask and not confirm(self, "설정 불러오기",
+                               f"선택한 파일의 설정 {len(clean)}개를 적용합니다.\n현재 설정이 파일 내용으로 바뀝니다. 계속할까요?",
+                               "적용", "취소"):
+            return False
+        s = self.win.settings
+        s.update(clean)
+        db.save_settings(s)
+        self.refresh()
+        self.win.settings_saved()
+        self.win.toast("설정을 불러왔습니다", "success")
+        return True
 
     def _reset_ai(self):
         if self.win.ai_running:
