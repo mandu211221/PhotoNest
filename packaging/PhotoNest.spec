@@ -49,6 +49,7 @@ for src, dst in collect_dynamic_libs("cv2"):
 
 hiddenimports = [
     "smoke",
+    "mapthumb",
     "pillow_heif",
     "pillow_jxl",
     "rawpy",

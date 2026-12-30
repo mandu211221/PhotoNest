@@ -533,6 +533,12 @@ class MapPage(QWidget):
             s = self._view.settings()
             s.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
             s.setAttribute(QWebEngineSettings.WebAttribute.JavascriptEnabled, True)
+            # 팝업 썸네일(appthumb:// 스킴) 핸들러 설치 — 실패해도 팝업은 정상 동작 (이미지만 생략)
+            try:
+                import mapthumb
+                mapthumb.install_handler(self._view.page().profile())
+            except Exception:
+                pass
             # 고배율(DPI) 화면에서 QWebEngineView가 처음 붙을 때 Qt 레이아웃이
             # 창 크기를 배율만큼 부풀리는 경우가 있어, 원래 크기로 되돌린다.
             before = self.win.size()
@@ -592,6 +598,7 @@ html,body,#map{height:100%;margin:0;background:#0a0e18;font-family:'Segoe UI','M
 .leaflet-popup-tip{background:#111829;}
 .leaflet-popup-content{margin:12px 14px;font-size:12px;line-height:1.55;}
 .leaflet-popup-content b{color:#fff;font-size:13px;}
+.mp-img{display:block;width:230px;height:170px;object-fit:cover;border-radius:9px;margin:0 0 9px;background:#0d1322;}
 .leaflet-container a.leaflet-popup-close-button{color:#8b95b5;}
 .leaflet-control-attribution{background:rgba(10,14,24,.7)!important;color:#6f7a9b!important;font-size:10px;}
 .leaflet-control-attribution a{color:#8fa7ff!important;}
@@ -623,7 +630,9 @@ const dot = L.divIcon({className:'', html:'<div class="pin"></div>', iconSize:[1
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 pts.forEach(p => {
   const m = L.marker([p.lat, p.lon], {icon: dot});
-  m.bindPopup('<b>' + esc(p.n) + '</b><br>' + esc(p.t) + '<br><span style="color:#8b95b5">' + p.lat.toFixed(5) + ', ' + p.lon.toFixed(5) + '</span>');
+  // 팝업 최상단에 썸네일 (appthumb://t/<id> 는 로컬 썸네일 캐시로 응답, 실패 시 이미지만 숨김)
+  m.bindPopup('<img class="mp-img" src="appthumb://t/' + p.i + '" onerror="this.remove()">' +
+    '<b>' + esc(p.n) + '</b><br>' + esc(p.t) + '<br><span style="color:#8b95b5">' + p.lat.toFixed(5) + ', ' + p.lon.toFixed(5) + '</span>');
   cluster.addLayer(m);
 });
 map.addLayer(cluster);

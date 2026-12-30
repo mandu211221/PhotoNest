@@ -1,4 +1,4 @@
-# PhotoNest 1.2.0
+# PhotoNest 1.3.0
 
 Windows용 로컬 사진 정리 프로그램입니다. Immich 같은 둘러보기 화면에 어두운 글래스 스타일을 입혔고, 사진은 PC 안에서만 처리됩니다. 사진·태그·사람 이름 같은 정보는 SQLite 카탈로그에, 원본 사진은 기존 폴더 그대로 둡니다.
 
@@ -6,6 +6,7 @@ Windows용 로컬 사진 정리 프로그램입니다. Immich 같은 둘러보�
 - 사람(얼굴 클러스터링)과 동물(개·고양이·새·말·양·소·코끼리·곰·얼룩말·기린) 자동 분류
 - 완전 중복(SHA-256)과 비슷한 사진(dHash) 찾기, 삭제 대신 격리 폴더로 이동
 - GPS 지도, 라이브 포토, 태그·즐겨찾기
+- 지도 마커 팝업에 사진 썸네일 표시(로컬 썸네일 캐시를 앱 내부 URL로 서빙)
 - 시놀로지 NAS(SMB/UNC) 원본 백업·복구와 카탈로그(zip) 백업·복구
 - 스캔 병렬화(파일 stat·메타데이터 읽기를 워커 풀로 — 로컬 기준 약 4.6배 빨라짐)
 - GitHub Releases 기반 자동 업데이트 확인·교체(설치판·포터블), 설정 백업·복원
@@ -29,7 +30,7 @@ Windows용 로컬 사진 정리 프로그램입니다. Immich 같은 둘러보�
 | 라이브러리 | 폴더(로컬 디스크, NAS UNC 경로) 추가·제거(사이드바 **라이브러리 폴더** 버튼 또는 설정 페이지), 검색창에 네트워크 주소(`\\NAS\photo`, `smb://NAS/photo`, `192.168.0.10/photo` 등) 입력 후 Enter로 연결, 백그라운드 스캔과 상단 진행 배너(단계·진행 수·경로·경과 시간·중지·닫기), 스캔 중 추가한 폴더 자동 이어서 스캔, 접근 오류 원인 표시(기존 사진 누락 처리 없음), 중단 후 이어하기, 바뀐 파일만 증분 갱신. 스캔은 파일 stat·메타데이터 읽기를 병렬 워커 풀로 처리해 로컬 기준 약 4.6배, 네트워크(NAS) 폴더일수록 더 빠르게 동작 |
 | 둘러보기 | 날짜별 타임라인(세로·가로 사진 모두 종횡비 유지 중앙 크롭), 검색(파일 이름·태그·카메라·경로), 즐겨찾기, 태그, 사람, 동물, 뷰어(확대·이동·정보·탐색기 열기) |
 | 정리 | 완전 중복과 유사 중복 그룹, 추천 선택, 선택 항목을 `data/quarantine/<시각>/`으로 이동하고 `manifest.json`에 원래 경로 기록(자동 삭제 없음) |
-| 지도 | GPS가 있는 사진을 어두운 지도에 클러스터 마커로 표시, 마커를 누르면 파일 이름·촬영 시각·좌표 말풍선 표시 |
+| 지도 | GPS가 있는 사진을 어두운 지도에 클러스터 마커로 표시, 마커를 누르면 사진 썸네일과 파일 이름·촬영 시각·좌표 말풍선 표시(썸네일은 로컬 캐시에서 즉시 응답, 썸네일이 없으면 원본에서 생성) |
 | AI 분석 | YuNet 얼굴 검출 + SFace 임베딩으로 같은 사람 묶기, YOLOX로 동물 검출. 모델은 로컬 ONNX라 오프라인 동작 |
 | 백업·복구 | 카탈로그(DB + 얼굴 크롭)를 zip으로 백업/복원, 원본 사진을 NAS 등으로 SHA-256 검증하며 증분 백업/복구(중단 후 이어하기) |
 | 업데이트 | GitHub Releases에서 새 버전 자동 확인(시작 시, 설정에서 끌 수 있음)과 **지금 확인** 버튼. 설치판은 새 Setup을 내려받아 실행하고, 포터블은 zip을 받아 파일을 교체한 뒤 재실행 |
@@ -41,13 +42,13 @@ Windows용 로컬 사진 정리 프로그램입니다. Immich 같은 둘러보�
 
 | 파일 | 크기 | 설명 |
 | --- | --- | --- |
-| `PhotoNest-Setup-1.2.0.exe` | 약 251 MB | 설치 프로그램. 시작 메뉴와 바탕 화면에 바로 가기를 만들고 제거 프로그램을 등록합니다. |
-| `PhotoNest-Portable-1.2.0-win64.zip` | 약 336 MB | 포터블. 압축을 풀고 `PhotoNest\PhotoNest.exe`만 실행하면 됩니다. |
+| `PhotoNest-Setup-1.3.0.exe` | 약 251 MB | 설치 프로그램. 시작 메뉴와 바탕 화면에 바로 가기를 만들고 제거 프로그램을 등록합니다. |
+| `PhotoNest-Portable-1.3.0-win64.zip` | 약 336 MB | 포터블. 압축을 풀고 `PhotoNest\PhotoNest.exe`만 실행하면 됩니다. |
 
 ### 설치판
 
-1. `PhotoNest-Setup-1.2.0.exe`를 실행합니다. 관리자 권한(UAC) 없이 현재 사용자 폴더 `%LOCALAPPDATA%\Programs\PhotoNest`에 설치됩니다.
-2. 마법사는 한국어로 표시되며, 설치가 끝나면 PhotoNest를 바로 실행할 수 있습니다. 설치 마법사와 제어판의 프로그램 목록에는 버전 1.2.0이 표시됩니다.
+1. `PhotoNest-Setup-1.3.0.exe`를 실행합니다. 관리자 권한(UAC) 없이 현재 사용자 폴더 `%LOCALAPPDATA%\Programs\PhotoNest`에 설치됩니다.
+2. 마법사는 한국어로 표시되며, 설치가 끝나면 PhotoNest를 바로 실행할 수 있습니다. 설치 마법사와 제어판의 프로그램 목록에는 버전 1.3.0이 표시됩니다.
 3. 데이터(카탈로그·썸네일·백업·격리 파일)는 `%LOCALAPPDATA%\PhotoNest\data`에 저장됩니다. 설치 폴더는 읽기 전용으로 두고 데이터는 사용자 폴더에 따로 둡니다.
 4. 제거해도 `%LOCALAPPDATA%\PhotoNest\data`의 데이터는 지워지지 않습니다. 완전히 지우려면 이 폴더를 직접 삭제하세요.
 
@@ -59,10 +60,10 @@ Windows용 로컬 사진 정리 프로그램입니다. Immich 같은 둘러보�
 
 ### 버전 표시
 
-- 사이드바 맨 위 로고 아래: `v1.2.0 · SYNOLOGY READY`
-- 창 제목: `PhotoNest v1.2.0 — 사진 관리`
-- 설정 페이지 맨 아래 **정보** 카드: `PhotoNest v1.2.0 · 포터블/설치형`과 데이터 폴더 경로, **데이터 폴더 열기** 버튼
-- `PhotoNest.exe` 파일 속성 → 자세히: 파일 버전/제품 버전 1.2.0, 설치 프로그램도 동일
+- 사이드바 맨 위 로고 아래: `v1.3.0 · SYNOLOGY READY`
+- 창 제목: `PhotoNest v1.3.0 — 사진 관리`
+- 설정 페이지 맨 아래 **정보** 카드: `PhotoNest v1.3.0 · 포터블/설치형`과 데이터 폴더 경로, **데이터 폴더 열기** 버튼
+- `PhotoNest.exe` 파일 속성 → 자세히: 파일 버전/제품 버전 1.3.0, 설치 프로그램도 동일
 
 버전 값은 `version.py`의 `VERSION` 하나만 바꾸고 다시 빌드하면 화면·exe 리소스·설치 프로그램에 함께 반영됩니다.
 
@@ -151,7 +152,7 @@ SMB 접속은 Windows에 저장된 자격 증명을 그대로 사용합니다. �
 ```text
 phototagger/
   app.py            메인 창, 내비게이션, 스캔·AI·복구 진행 관리, 업데이트 확인·교체
-  version.py        앱 이름과 버전(1.2.0) 한 곳에서 관리
+  version.py        앱 이름과 버전(1.3.0) 한 곳에서 관리
   smoke.py          빌드된 exe 검증용 스모크 테스트(--smoke-test)
   netpaths.py       네트워크 주소(UNC/SMB) 정규화·해석과 접근 오류 설명
   theme.py          색상·QSS 테마
@@ -162,6 +163,7 @@ phototagger/
   scanner.py        백그라운드 스캔(QThread, stat·메타데이터 읽기 병렬 워커 풀)
   update.py         GitHub Releases 확인·다운로드·교체(설치판/포터블)
   thumbs.py         썸네일 생성·캐시
+  mapthumb.py       지도 팝업 썸네일 서빙(appthumb:// 커스텀 URL 스킴 핸들러)
   timeline.py       가상화 타임라인 뷰
   viewer.py         사진 뷰어
   ai.py             얼굴·동물 AI (ONNX, 오프라인)
@@ -189,8 +191,8 @@ phototagger/
 빌드 순서는 다음과 같습니다.
 
 1. `packaging\version_info.txt`를 `version.py` 기준으로 만들고 PyInstaller로 `dist\PhotoNest\`(onedir, 콘솔 없음, `PhotoNest.exe`)를 만듭니다. 모델·아이콘·이미지 디코더 DLL(pillow-heif, pillow-jxl, rawpy, OpenCV)이 함께 들어가고, Chromium 디버그 자원과 영어·한국어 외 로케일은 제외합니다.
-2. `dist\PhotoNest\`를 복사해 `portable.flag`와 이 README를 넣고 `dist\PhotoNest-Portable-1.2.0-win64.zip`으로 압축합니다.
-3. Inno Setup으로 `packaging\installer.iss`를 컴파일해 `dist\PhotoNest-Setup-1.2.0.exe`를 만듭니다. 설치 프로그램은 `PrivilegesRequired=lowest`라 관리자 권한 없이 설치되며, 기본 설치 위치는 `%LOCALAPPDATA%\Programs\PhotoNest`입니다.
+2. `dist\PhotoNest\`를 복사해 `portable.flag`와 이 README를 넣고 `dist\PhotoNest-Portable-1.3.0-win64.zip`으로 압축합니다.
+3. Inno Setup으로 `packaging\installer.iss`를 컴파일해 `dist\PhotoNest-Setup-1.3.0.exe`를 만듭니다. 설치 프로그램은 `PrivilegesRequired=lowest`라 관리자 권한 없이 설치되며, 기본 설치 위치는 `%LOCALAPPDATA%\Programs\PhotoNest`입니다.
 
 ### 빌드 결과 검증
 
@@ -215,6 +217,7 @@ $env:PYTHONIOENCODING = "utf-8"
 .venv\Scripts\python.exe -X utf8 tools\ui_flows.py          # UI 흐름: 검색·필터·뷰어·격리·백업
 .venv\Scripts\python.exe -X utf8 tools\test_network.py      # NAS 경로: 스캔·상태 표시·검색창 연결·오류 처리
 .venv\Scripts\python.exe -X utf8 tools\test_new_features.py # 신규 기능: 배너 닫기·중지 버튼·업데이트 가드·설정 백업/복원
+.venv\Scripts\python.exe -X utf8 tools\test_map_popup.py   # 지도 팝업: 스킴 등록·핸들러 응답·웹엔진 이미지 로딩
 .venv\Scripts\python.exe -X utf8 tools\ui_shots.py          # 화면 캡처(../preview)
 .venv\Scripts\python.exe -X utf8 tools\bench_scan.py        # 스캔 속도 벤치마크(합성 사진, 기본 600장)
 .venv\Scripts\python.exe -X utf8 tools\make_icon.py         # 앱 아이콘 재생성
@@ -224,6 +227,7 @@ $env:PYTHONIOENCODING = "utf-8"
 - `ui_flows.py`와 `ui_shots.py`는 `e2e_core.py`를 먼저 실행해 만든 상태를 기준으로 합니다.
 - `test_network.py`는 `test_lib/net_test_data`에 별도 데이터 폴더를 만들어 실행하며, 실제 NAS가 없어도 Windows 관리 공유인 `\\localhost\C$\...\test_lib\photos`·`test_lib\restored`를 UNC 경로로 스캔해 연결·진행 표시·오류 처리를 검증합니다. 실행 중 만든 화면은 `test_lib/network_shots/`에 저장됩니다.
 - `test_new_features.py`는 별도 데이터 폴더(`test_lib/newfeat_data`)에서 실행되며, 스캔 병렬화 결과 무결성, 배너 닫기(X) 버튼, 사이드바 스캔 중지 버튼, 자동 업데이트 확인 가드(모드·토글·스모크), 설정 백업/복원, 업데이트 토글 저장을 검증합니다.
+- `test_map_popup.py`는 별도 데이터 폴더(`test_lib/mappop_data`)에서 실행되며, `appthumb://` 커스텀 스킴 등록(멱등), 썸네일 바이트 생성·캐시, 스킴 핸들러 응답(정상 JPEG/없는 ID/잘못된 ID), 실제 QtWebEngine 페이지에서의 이미지 로딩, 팝업 HTML 템플릿을 검증합니다.
 
 최근 검증 결과는 다음과 같습니다.
 
@@ -235,6 +239,7 @@ $env:PYTHONIOENCODING = "utf-8"
 - 타임라인 표시: 세로·가로 사진이 찌부러지지 않도록 종횡비 유지 중앙 크롭 렌더링, 썸네일 원본 해상도(384px) 보존
 - 스캔 병렬화(v1.2.0): 파일 stat·메타데이터 읽기를 워커 풀로 병렬화, DB 쓰기는 순차 유지. 합성 사진 600장 벤치마크에서 전체 스캔 4.96초 → 1.08초(약 4.6배), 증분 재스캔은 동일. 200장 스캔 결과 무결성(발견 수·메타데이터·폴더 상태) 검증 통과
 - 신규 기능(v1.2.0): 상단 배너 X(닫기) 버튼으로 배너만 숨기고 스캔·사이드바 상태 유지, 새 스캔 시 배너 재표시, 사이드바 스캔 중지 버튼(스캔 중 표시·활성, 중지 후 숨김, "스캔 중지됨" 상태), 자동 업데이트 확인 가드(소스/테스트 모드·토글 꺼짐·스모크 검증 중 확인 안 함, 설치 모드+토글 켬이면 확인 시도), 설정 JSON 내보내기/불러오기(허용 키 필터링, 잘못된 파일 거부, 불러오기 후 DB·UI 갱신), 업데이트 토글 저장/복원 49개 항목 통과
+- 지도 팝업 썸네일(v1.3.0): 마커 팝업 최상단에 사진 썸네일 표시. `appthumb://t/<사진ID>` 커스텀 URL 스킴(QApplication 생성 전 등록, SecureScheme 플래그로 mixed-content 차단 없음)을 QtWebEngine 스킴 핸들러가 로컬 썸네일 캐시에서 즉시 응답하며, 캐시에 없으면 원본에서 생성. 썸네일 실패 시 이미지만 숨기고 팝업은 기존 대로 표시(우아한 degrade). `tools/test_map_popup.py` 16개 항목 통과 — 스킴 등록 멱등, 썸네일 바이트(JPEGmagic), 핸들러 정상/없는 ID/잘못된 ID/빈 경로, 실제 웹엔진 페이지에서 이미지 로딩(384x288), 팝업 HTML·CSS. 회귀 4종(E2E·UI 흐름·신규 기능·네트워크)과 화면 캡처 재검증 통과
 - 배포판: `dist\PhotoNest-Setup-1.2.0.exe` 무인 설치/제거(제거 후 데이터 폴더 `%LOCALAPPDATA%\PhotoNest` 유지, 설치 폴더는 삭제 확인), 설치판 실행(데이터 `%LOCALAPPDATA%\PhotoNest\data`, 모드 installed), 포터블 zip 압축 해제 후 실행(데이터 `PhotoNest\data`, 모드 portable), 세 빌드(소스 트리·설치판·포터블) 모두 `--smoke-test` 통과(30장 스캔·AI·10종 확장자 썸네일/미리보기·9개 페이지·뷰어, 네트워크 주소 해석·스캔 상태 기록·배너 숨김 포함), exe/설치 프로그램 버전 리소스 1.2.0 확인
 - 배포 파일 SHA-256(2026-12-30 v1.2.0 빌드, 프로젝트 README가 기준 — zip 안의 README 사본은 빌드 시점 차이가 있어 해시가 다를 수 있음):
   - `PhotoNest-Setup-1.2.0.exe`: `591981167C6D6AB92D0FFE9E9601D2F2148DA9D9F8085553ACB28E86F43DE113`
@@ -250,6 +255,6 @@ $env:PYTHONIOENCODING = "utf-8"
 - **얼굴 분류 한계**: 강아지 얼굴처럼 사람이 아닌 얼굴도 사람으로 묶일 수 있고, 옆모습이나 작은 얼굴은 놓칠 수 있습니다. 이름 변경·합치기·숨기기는 가능하지만, 잘못 묶인 얼굴만 빼는 기능은 아직 없습니다.
 - **동물 검출 한계**: 테스트 사진 2장 중 1장(고양이)만 검출됐고, 다른 동물 사진 1장은 놓쳤습니다. 모델 입력 크기나 신뢰도 기준을 조정해 볼 수 있습니다.
 - **대용량 검증 범위**: 타임라인 가상화, 배치 커밋, 이어하기는 10만 장을 염두에 두고 설계했지만 실제 측정은 30장 테스트 라이브러리와 합성 사진 벤치마크(600장)로만 했습니다.
-- **자동 업데이트 릴리스 파일**: 업데이트 확인은 GitHub Releases(`mandu211221/PhotoNest`)를 사용하며, v1.2.0 릴리스에는 `PhotoNest-Setup-1.2.0.exe`와 `PhotoNest-Portable-1.2.0-win64.zip` 에셋이 등록되어 자동 교체가 동작합니다. 이후 릴리스도 태그는 `v<버전>` 형식이고 에셋 이름이 `PhotoNest-Setup-<버전>.exe`·`PhotoNest-Portable-<버전>-win64.zip` 규칙을 맞춰야 합니다.
+- **자동 업데이트 릴리스 파일**: 업데이트 확인은 GitHub Releases(`mandu211221/PhotoNest`)를 사용하며, 릴리스 태그는 `v<버전>` 형식이고 에셋 이름이 `PhotoNest-Setup-<버전>.exe`·`PhotoNest-Portable-<버전>-win64.zip` 규칙을 맞춰야 합니다.
 - **XMP 태그 내보내기**: 지금은 태그가 카탈로그에만 저장됩니다. 사진 파일 옆 XMP 사이드카나 메타데이터로 내보내는 기능은 다음 단계입니다.
 - **자동 백업 예약**: 백업은 버튼으로 수동 실행합니다.

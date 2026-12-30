@@ -14,6 +14,14 @@ def thumb_file(photo_id: int) -> Path:
     return db.THUMB_DIR / f"{photo_id // 1000:03d}" / f"{photo_id}.jpg"
 
 
+def thumb_bytes(photo_id: int) -> bytes | None:
+    """공개 썸네일 바이트: 캐시 적중 시 즉시 반환, 없으면 원본에서 생성.
+
+    지도 팝업(appthumb:// 스킴 핸들러) 등 웹뷰 서빙에서 사용한다.
+    """
+    return _build_thumb(photo_id)
+
+
 def _build_thumb(photo_id: int) -> bytes | None:
     tf = thumb_file(photo_id)
     try:

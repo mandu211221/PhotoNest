@@ -11,6 +11,12 @@ try:  # QApplication 생성 전에 import 되어야 함 (지도 페이지용)
 except Exception:
     pass
 
+try:  # 지도 팝업 썸네일 스킴: 웹 엔진 초기화 전에 등록해야 한다
+    import mapthumb
+    mapthumb.register_scheme()
+except Exception:
+    pass
+
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetrics, QIcon, QLinearGradient, QPainter,
                            QRadialGradient)
