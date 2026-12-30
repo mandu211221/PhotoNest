@@ -240,10 +240,10 @@ $env:PYTHONIOENCODING = "utf-8"
 - 스캔 병렬화(v1.2.0): 파일 stat·메타데이터 읽기를 워커 풀로 병렬화, DB 쓰기는 순차 유지. 합성 사진 600장 벤치마크에서 전체 스캔 4.96초 → 1.08초(약 4.6배), 증분 재스캔은 동일. 200장 스캔 결과 무결성(발견 수·메타데이터·폴더 상태) 검증 통과
 - 신규 기능(v1.2.0): 상단 배너 X(닫기) 버튼으로 배너만 숨기고 스캔·사이드바 상태 유지, 새 스캔 시 배너 재표시, 사이드바 스캔 중지 버튼(스캔 중 표시·활성, 중지 후 숨김, "스캔 중지됨" 상태), 자동 업데이트 확인 가드(소스/테스트 모드·토글 꺼짐·스모크 검증 중 확인 안 함, 설치 모드+토글 켬이면 확인 시도), 설정 JSON 내보내기/불러오기(허용 키 필터링, 잘못된 파일 거부, 불러오기 후 DB·UI 갱신), 업데이트 토글 저장/복원 49개 항목 통과
 - 지도 팝업 썸네일(v1.3.0): 마커 팝업 최상단에 사진 썸네일 표시. `appthumb://t/<사진ID>` 커스텀 URL 스킴(QApplication 생성 전 등록, SecureScheme 플래그로 mixed-content 차단 없음)을 QtWebEngine 스킴 핸들러가 로컬 썸네일 캐시에서 즉시 응답하며, 캐시에 없으면 원본에서 생성. 썸네일 실패 시 이미지만 숨기고 팝업은 기존 대로 표시(우아한 degrade). `tools/test_map_popup.py` 16개 항목 통과 — 스킴 등록 멱등, 썸네일 바이트(JPEGmagic), 핸들러 정상/없는 ID/잘못된 ID/빈 경로, 실제 웹엔진 페이지에서 이미지 로딩(384x288), 팝업 HTML·CSS. 회귀 4종(E2E·UI 흐름·신규 기능·네트워크)과 화면 캡처 재검증 통과
-- 배포판: `dist\PhotoNest-Setup-1.2.0.exe` 무인 설치/제거(제거 후 데이터 폴더 `%LOCALAPPDATA%\PhotoNest` 유지, 설치 폴더는 삭제 확인), 설치판 실행(데이터 `%LOCALAPPDATA%\PhotoNest\data`, 모드 installed), 포터블 zip 압축 해제 후 실행(데이터 `PhotoNest\data`, 모드 portable), 세 빌드(소스 트리·설치판·포터블) 모두 `--smoke-test` 통과(30장 스캔·AI·10종 확장자 썸네일/미리보기·9개 페이지·뷰어, 네트워크 주소 해석·스캔 상태 기록·배너 숨김 포함), exe/설치 프로그램 버전 리소스 1.2.0 확인
-- 배포 파일 SHA-256(2026-12-30 v1.2.0 빌드, 프로젝트 README가 기준 — zip 안의 README 사본은 빌드 시점 차이가 있어 해시가 다를 수 있음):
-  - `PhotoNest-Setup-1.2.0.exe`: `591981167C6D6AB92D0FFE9E9601D2F2148DA9D9F8085553ACB28E86F43DE113`
-  - `PhotoNest-Portable-1.2.0-win64.zip`: `97FDCCFE117D9393CBA037D5AFE87F211A9892E0D833922D12CFBB560429ECB7`
+- 배포판: `dist\PhotoNest-Setup-1.3.0.exe` 무인 설치/제거(제거 후 데이터 폴더 `%LOCALAPPDATA%\PhotoNest` 유지, 설치 폴더는 삭제 확인), 설치판 실행(데이터 `%LOCALAPPDATA%\PhotoNest\data`, 모드 installed), 포터블 zip 압축 해제 후 실행(데이터 `PhotoNest\data`, 모드 portable), 세 빌드(소스 트리·설치판·포터블) 모두 `--smoke-test` 통과(30장 스캔·AI·10종 확장자 썸네일/미리보기·9개 페이지·뷰어, 네트워크 주소 해석·스캔 상태 기록·배너 숨김 포함), exe/설치 프로그램 버전 리소스 1.3.0 확인
+- 배포 파일 SHA-256(2026-12-30 v1.3.0 빌드, 프로젝트 README가 기준 — zip 안의 README 사본은 빌드 시점 차이가 있어 해시가 다를 수 있음):
+  - `PhotoNest-Setup-1.3.0.exe`: `6C2186FE1E5911970667CA6DC07E0879050B8E7ADC4B7740AD805C313E942F9D`
+  - `PhotoNest-Portable-1.3.0-win64.zip`: `2F5B5E4BCC2927F288C62742F240A13272C8B88D6CD1247D69BEA5ED27509E2F`
 - GitHub 릴리스(v1.2.0): 태그 `v1.2.0`과 Release 게시, 두 에셋 업로드(크기 로컬 파일과 일치, 다운로드 URL 200 확인). 앱 업데이트 확인 로직으로 재검증 — 최신 버전 1.2.0 인식, 모드별 에셋 선택(installed→Setup exe, portable→Portable zip), 버전 비교(1.1.0 기준 업데이트 있음, 1.2.0·1.3.0 기준 없음) 모두 통과
 
 ## 알려진 제한과 다음 단계
