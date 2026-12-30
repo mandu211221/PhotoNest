@@ -244,7 +244,7 @@ $env:PYTHONIOENCODING = "utf-8"
 - 배포 파일 SHA-256(2026-12-30 v1.3.0 빌드, 프로젝트 README가 기준 — zip 안의 README 사본은 빌드 시점 차이가 있어 해시가 다를 수 있음):
   - `PhotoNest-Setup-1.3.0.exe`: `6C2186FE1E5911970667CA6DC07E0879050B8E7ADC4B7740AD805C313E942F9D`
   - `PhotoNest-Portable-1.3.0-win64.zip`: `2F5B5E4BCC2927F288C62742F240A13272C8B88D6CD1247D69BEA5ED27509E2F`
-- GitHub 릴리스(v1.2.0): 태그 `v1.2.0`과 Release 게시, 두 에셋 업로드(크기 로컬 파일과 일치, 다운로드 URL 200 확인). 앱 업데이트 확인 로직으로 재검증 — 최신 버전 1.2.0 인식, 모드별 에셋 선택(installed→Setup exe, portable→Portable zip), 버전 비교(1.1.0 기준 업데이트 있음, 1.2.0·1.3.0 기준 없음) 모두 통과
+- GitHub 릴리스(v1.3.0): 태그 `v1.3.0`과 Release 게시, 두 에셋 업로드(크기 로컬 파일과 일치, 다운로드 URL 200 확인). 앱 업데이트 확인 로직으로 재검증 — 최신 버전 1.3.0 인식, 모드별 에셋 선택(installed→Setup exe, portable→Portable zip), 버전 비교(1.2.0 기준 업데이트 있음, 1.3.0 기준 없음) 모두 통과
 
 ## 알려진 제한과 다음 단계
 
