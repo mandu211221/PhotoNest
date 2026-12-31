@@ -133,6 +133,9 @@ def run_worker(mode: str, target=None):
     QTimer.singleShot(120000, lp.quit)
     ww.start()
     lp.exec()
+    # finished_job emit 직후에는 native 스레드가 아직 종료 중일 수 있다.
+    # 이 상태에서 ww 참조가 사라지면 GC가 C++ 객체를 파괴해 Qt가 abort()로 죽이므로 대기로 방지.
+    ww.wait()
     return out
 
 r1 = run_worker("backup")
