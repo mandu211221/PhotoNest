@@ -243,10 +243,10 @@ $env:PYTHONIOENCODING = "utf-8"
 - 지도 팝업 썸네일(v1.3.0): 마커 팝업 최상단에 사진 썸네일 표시. `appthumb://t/<사진ID>` 커스텀 URL 스킴(QApplication 생성 전 등록, SecureScheme 플래그로 mixed-content 차단 없음)을 QtWebEngine 스킴 핸들러가 로컬 썸네일 캐시에서 즉시 응답하며, 캐시에 없으면 원본에서 생성. 썸네일 실패 시 이미지만 숨기고 팝업은 기존 대로 표시(우아한 degrade). `tools/test_map_popup.py` 16개 항목 통과 — 스킴 등록 멱등, 썸네일 바이트(JPEGmagic), 핸들러 정상/없는 ID/잘못된 ID/빈 경로, 실제 웹엔진 페이지에서 이미지 로딩(384x288), 팝업 HTML·CSS. 회귀 4종(E2E·UI 흐름·신규 기능·네트워크)과 화면 캡처 재검증 통과
 - 라이브러리 폴더 관리 수동 스캔(v1.4.0): 사이드바 **라이브러리 폴더** 대화상자에 폴더별 **[지금 스캔]**과 하단 **[모두 스캔]**(등록된 전체 루트) 추가. 클릭 시 대화상자를 닫고 시작해 메인 창의 스캔 배너·진행 상태가 바로 보이며, 스캔 중에는 기존 대로 큐잉·"스캔이 이미 진행 중입니다" 안내. 폴더가 없으면 [모두 스캔] 비활성 + 경고 토스트. `tools/test_new_features.py` 62개 항목(수동 스캔 신규 8개 포함) 통과, 회귀 4종(E2E·UI 흐름·신규 기능·네트워크) 재검증 통과. 아울러 e2e_core에서 원본 백업/복구 워커(QThread) 완료 시그널 emit 직후 GC가 스레드 종료 전에 C++ 객체를 파괴해 테스트가 조용히 죽던 레이스를 수정(워커 `wait()` 추가)
 - 한글 경로 AI 모델 로드 수정(v1.4.1): OpenCV dnn이 Windows에서 ANSI 코드페이지로 경로를 열어, 포터블을 한글 폴더(예: 바탕 화면)에 풀면 "Can't read ONNX file" 오류로 사람·동물 분석이 실패하던 문제를 수정. `ai._loadable_path()`가 모델 경로에 비-ASCII 문자가 있으면 ASCII 전용 임시 폴더(`%TEMP%\PhotoNest_models`)로 복사한 사본을 로드하고, ASCII 경로는 그대로 사용. `tools/test_korean_models.py` 10개 항목(한글 경로 복사·엔진 생성·검출 실행·ASCII 회귀) 통과, 회귀(신규 기능 62개·코어 E2E) 재검증 통과
-- 배포판: `dist\PhotoNest-Setup-1.4.0.exe` 무인 설치/제거(제거 후 데이터 폴더 `%LOCALAPPDATA%\PhotoNest` 유지, 설치 폴더는 삭제 확인), 설치판 실행(데이터 `%LOCALAPPDATA%\PhotoNest\data`, 모드 installed), 포터블 zip 압축 해제 후 실행(데이터 `PhotoNest\data`, 모드 portable), 세 빌드(소스 트리·설치판·포터블) 모두 `--smoke-test` 통과(30장 스캔·AI·10종 확장자 썸네일/미리보기·9개 페이지·뷰어, 네트워크 주소 해석·스캔 상태 기록·배너 숨김 포함), exe/설치 프로그램 버전 리소스 1.4.0 확인
-- 배포 파일 SHA-256(2026-12-31 v1.4.0 빌드, 프로젝트 README가 기준 — zip 안의 README 사본은 빌드 시점 차이가 있어 해시가 다를 수 있음):
-  - `PhotoNest-Setup-1.4.0.exe`: `A7E6A1ACA88BA07423B13EE5393FBE98960B021A2DC8438374C2360569C38FC6`
-  - `PhotoNest-Portable-1.4.0-win64.zip`: `83D7632D34D91D7C749CB647C299A079F5DCC9051AC830496841C2491F3A83FA`
+- 배포판: `dist\PhotoNest-Setup-1.4.1.exe` 무인 설치/제거(제거 후 데이터 폴더 `%LOCALAPPDATA%\PhotoNest` 유지, 설치 폴더는 삭제 확인), 설치판 실행(데이터 `%LOCALAPPDATA%\PhotoNest\data`, 모드 installed), 포터블 zip 압축 해제 후 실행(데이터 `PhotoNest\data`, 모드 portable), 세 빌드(소스 트리·설치판·포터블) 모두 `--smoke-test` 통과(30장 스캔·AI·10종 확장자 썸네일/미리보기·9개 페이지·뷰어, 네트워크 주소 해석·스캔 상태 기록·배너 숨김 포함), exe/설치 프로그램 버전 리소스 1.4.1 확인. 아울러 v1.4.1 수정 검증을 위해 포터블 zip을 **한글 폴더에 압축 해제한 뒤** exe를 실행하는 스모크(`tools/smoke_ko_path_141.ps1`)를 추가 — 30장 스캔 + AI(얼굴·인물·동물) 전부 통과
+- 배포 파일 SHA-256(2026-12-31 v1.4.1 빌드, 프로젝트 README가 기준 — zip 안의 README 사본은 빌드 시점 차이가 있어 해시가 다를 수 있음):
+  - `PhotoNest-Setup-1.4.1.exe`: `45930255BBA2AD9F261048855D16D5E760BCF8CF4A44F8790402A6E832AB8167`
+  - `PhotoNest-Portable-1.4.1-win64.zip`: `B47940607BDF9724ACB117802278BD6ECE7AF84C30D658F4549310F8A0D11B1C`
 - GitHub 릴리스(v1.3.0): 태그 `v1.3.0`과 Release 게시, 두 에셋 업로드(크기 로컬 파일과 일치, 다운로드 URL 200 확인). 앱 업데이트 확인 로직으로 재검증 — 최신 버전 1.3.0 인식, 모드별 에셋 선택(installed→Setup exe, portable→Portable zip), 버전 비교(1.2.0 기준 업데이트 있음, 1.3.0 기준 없음) 모두 통과
 
 ## 알려진 제한과 다음 단계

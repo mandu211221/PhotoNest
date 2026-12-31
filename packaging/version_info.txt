@@ -1,8 +1,8 @@
 # UTF-8
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 4, 0, 0),
-    prodvers=(1, 4, 0, 0),
+    filevers=(1, 4, 1, 0),
+    prodvers=(1, 4, 1, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -16,12 +16,12 @@ VSVersionInfo(
         '040904B0',
         [StringStruct('CompanyName', 'PhotoNest'),
          StringStruct('FileDescription', 'PhotoNest - 사진 관리'),
-         StringStruct('FileVersion', '1.4.0'),
+         StringStruct('FileVersion', '1.4.1'),
          StringStruct('InternalName', 'PhotoNest'),
          StringStruct('LegalCopyright', 'PhotoNest'),
          StringStruct('OriginalFilename', 'PhotoNest.exe'),
          StringStruct('ProductName', 'PhotoNest'),
-         StringStruct('ProductVersion', '1.4.0')])
+         StringStruct('ProductVersion', '1.4.1')])
     ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]
