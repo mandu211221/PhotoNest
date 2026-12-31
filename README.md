@@ -1,4 +1,4 @@
-# PhotoNest 1.4.0
+# PhotoNest 1.4.1
 
 Windows용 로컬 사진 정리 프로그램입니다. Immich 같은 둘러보기 화면에 어두운 글래스 스타일을 입혔고, 사진은 PC 안에서만 처리됩니다. 사진·태그·사람 이름 같은 정보는 SQLite 카탈로그에, 원본 사진은 기존 폴더 그대로 둡니다.
 
@@ -42,13 +42,13 @@ Windows용 로컬 사진 정리 프로그램입니다. Immich 같은 둘러보�
 
 | 파일 | 크기 | 설명 |
 | --- | --- | --- |
-| `PhotoNest-Setup-1.4.0.exe` | 약 251 MB | 설치 프로그램. 시작 메뉴와 바탕 화면에 바로 가기를 만들고 제거 프로그램을 등록합니다. |
-| `PhotoNest-Portable-1.4.0-win64.zip` | 약 336 MB | 포터블. 압축을 풀고 `PhotoNest\PhotoNest.exe`만 실행하면 됩니다. |
+| `PhotoNest-Setup-1.4.1.exe` | 약 251 MB | 설치 프로그램. 시작 메뉴와 바탕 화면에 바로 가기를 만들고 제거 프로그램을 등록합니다. |
+| `PhotoNest-Portable-1.4.1-win64.zip` | 약 336 MB | 포터블. 압축을 풀고 `PhotoNest\PhotoNest.exe`만 실행하면 됩니다. |
 
 ### 설치판
 
-1. `PhotoNest-Setup-1.4.0.exe`를 실행합니다. 관리자 권한(UAC) 없이 현재 사용자 폴더 `%LOCALAPPDATA%\Programs\PhotoNest`에 설치됩니다.
-2. 마법사는 한국어로 표시되며, 설치가 끝나면 PhotoNest를 바로 실행할 수 있습니다. 설치 마법사와 제어판의 프로그램 목록에는 버전 1.4.0이 표시됩니다.
+1. `PhotoNest-Setup-1.4.1.exe`를 실행합니다. 관리자 권한(UAC) 없이 현재 사용자 폴더 `%LOCALAPPDATA%\Programs\PhotoNest`에 설치됩니다.
+2. 마법사는 한국어로 표시되며, 설치가 끝나면 PhotoNest를 바로 실행할 수 있습니다. 설치 마법사와 제어판의 프로그램 목록에는 버전 1.4.1이 표시됩니다.
 3. 데이터(카탈로그·썸네일·백업·격리 파일)는 `%LOCALAPPDATA%\PhotoNest\data`에 저장됩니다. 설치 폴더는 읽기 전용으로 두고 데이터는 사용자 폴더에 따로 둡니다.
 4. 제거해도 `%LOCALAPPDATA%\PhotoNest\data`의 데이터는 지워지지 않습니다. 완전히 지우려면 이 폴더를 직접 삭제하세요.
 
@@ -60,10 +60,10 @@ Windows용 로컬 사진 정리 프로그램입니다. Immich 같은 둘러보�
 
 ### 버전 표시
 
-- 사이드바 맨 위 로고 아래: `v1.4.0 · SYNOLOGY READY`
-- 창 제목: `PhotoNest v1.4.0 — 사진 관리`
-- 설정 페이지 맨 아래 **정보** 카드: `PhotoNest v1.4.0 · 포터블/설치형`과 데이터 폴더 경로, **데이터 폴더 열기** 버튼
-- `PhotoNest.exe` 파일 속성 → 자세히: 파일 버전/제품 버전 1.4.0, 설치 프로그램도 동일
+- 사이드바 맨 위 로고 아래: `v1.4.1 · SYNOLOGY READY`
+- 창 제목: `PhotoNest v1.4.1 — 사진 관리`
+- 설정 페이지 맨 아래 **정보** 카드: `PhotoNest v1.4.1 · 포터블/설치형`과 데이터 폴더 경로, **데이터 폴더 열기** 버튼
+- `PhotoNest.exe` 파일 속성 → 자세히: 파일 버전/제품 버전 1.4.1, 설치 프로그램도 동일
 
 버전 값은 `version.py`의 `VERSION` 하나만 바꾸고 다시 빌드하면 화면·exe 리소스·설치 프로그램에 함께 반영됩니다.
 
@@ -152,7 +152,7 @@ SMB 접속은 Windows에 저장된 자격 증명을 그대로 사용합니다. �
 ```text
 phototagger/
   app.py            메인 창, 내비게이션, 스캔·AI·복구 진행 관리, 업데이트 확인·교체
-  version.py        앱 이름과 버전(1.4.0) 한 곳에서 관리
+  version.py        앱 이름과 버전(1.4.1) 한 곳에서 관리
   smoke.py          빌드된 exe 검증용 스모크 테스트(--smoke-test)
   netpaths.py       네트워크 주소(UNC/SMB) 정규화·해석과 접근 오류 설명
   theme.py          색상·QSS 테마
@@ -191,8 +191,8 @@ phototagger/
 빌드 순서는 다음과 같습니다.
 
 1. `packaging\version_info.txt`를 `version.py` 기준으로 만들고 PyInstaller로 `dist\PhotoNest\`(onedir, 콘솔 없음, `PhotoNest.exe`)를 만듭니다. 모델·아이콘·이미지 디코더 DLL(pillow-heif, pillow-jxl, rawpy, OpenCV)이 함께 들어가고, Chromium 디버그 자원과 영어·한국어 외 로케일은 제외합니다.
-2. `dist\PhotoNest\`를 복사해 `portable.flag`와 이 README를 넣고 `dist\PhotoNest-Portable-1.4.0-win64.zip`으로 압축합니다.
-3. Inno Setup으로 `packaging\installer.iss`를 컴파일해 `dist\PhotoNest-Setup-1.4.0.exe`를 만듭니다. 설치 프로그램은 `PrivilegesRequired=lowest`라 관리자 권한 없이 설치되며, 기본 설치 위치는 `%LOCALAPPDATA%\Programs\PhotoNest`입니다.
+2. `dist\PhotoNest\`를 복사해 `portable.flag`와 이 README를 넣고 `dist\PhotoNest-Portable-1.4.1-win64.zip`으로 압축합니다.
+3. Inno Setup으로 `packaging\installer.iss`를 컴파일해 `dist\PhotoNest-Setup-1.4.1.exe`를 만듭니다. 설치 프로그램은 `PrivilegesRequired=lowest`라 관리자 권한 없이 설치되며, 기본 설치 위치는 `%LOCALAPPDATA%\Programs\PhotoNest`입니다.
 
 ### 빌드 결과 검증
 
@@ -218,6 +218,7 @@ $env:PYTHONIOENCODING = "utf-8"
 .venv\Scripts\python.exe -X utf8 tools\test_network.py      # NAS 경로: 스캔·상태 표시·검색창 연결·오류 처리
 .venv\Scripts\python.exe -X utf8 tools\test_new_features.py # 신규 기능: 배너 닫기·중지 버튼·폴더 관리 수동 스캔·업데이트 가드·설정 백업/복원
 .venv\Scripts\python.exe -X utf8 tools\test_map_popup.py   # 지도 팝업: 스킴 등록·핸들러 응답·웹엔진 이미지 로딩
+.venv\Scripts\python.exe -X utf8 tools\test_korean_models.py # 한글(비-ASCII) 경로 AI 모델 로드
 .venv\Scripts\python.exe -X utf8 tools\ui_shots.py          # 화면 캡처(../preview)
 .venv\Scripts\python.exe -X utf8 tools\bench_scan.py        # 스캔 속도 벤치마크(합성 사진, 기본 600장)
 .venv\Scripts\python.exe -X utf8 tools\make_icon.py         # 앱 아이콘 재생성
@@ -241,6 +242,7 @@ $env:PYTHONIOENCODING = "utf-8"
 - 신규 기능(v1.2.0): 상단 배너 X(닫기) 버튼으로 배너만 숨기고 스캔·사이드바 상태 유지, 새 스캔 시 배너 재표시, 사이드바 스캔 중지 버튼(스캔 중 표시·활성, 중지 후 숨김, "스캔 중지됨" 상태), 자동 업데이트 확인 가드(소스/테스트 모드·토글 꺼짐·스모크 검증 중 확인 안 함, 설치 모드+토글 켬이면 확인 시도), 설정 JSON 내보내기/불러오기(허용 키 필터링, 잘못된 파일 거부, 불러오기 후 DB·UI 갱신), 업데이트 토글 저장/복원 49개 항목 통과
 - 지도 팝업 썸네일(v1.3.0): 마커 팝업 최상단에 사진 썸네일 표시. `appthumb://t/<사진ID>` 커스텀 URL 스킴(QApplication 생성 전 등록, SecureScheme 플래그로 mixed-content 차단 없음)을 QtWebEngine 스킴 핸들러가 로컬 썸네일 캐시에서 즉시 응답하며, 캐시에 없으면 원본에서 생성. 썸네일 실패 시 이미지만 숨기고 팝업은 기존 대로 표시(우아한 degrade). `tools/test_map_popup.py` 16개 항목 통과 — 스킴 등록 멱등, 썸네일 바이트(JPEGmagic), 핸들러 정상/없는 ID/잘못된 ID/빈 경로, 실제 웹엔진 페이지에서 이미지 로딩(384x288), 팝업 HTML·CSS. 회귀 4종(E2E·UI 흐름·신규 기능·네트워크)과 화면 캡처 재검증 통과
 - 라이브러리 폴더 관리 수동 스캔(v1.4.0): 사이드바 **라이브러리 폴더** 대화상자에 폴더별 **[지금 스캔]**과 하단 **[모두 스캔]**(등록된 전체 루트) 추가. 클릭 시 대화상자를 닫고 시작해 메인 창의 스캔 배너·진행 상태가 바로 보이며, 스캔 중에는 기존 대로 큐잉·"스캔이 이미 진행 중입니다" 안내. 폴더가 없으면 [모두 스캔] 비활성 + 경고 토스트. `tools/test_new_features.py` 62개 항목(수동 스캔 신규 8개 포함) 통과, 회귀 4종(E2E·UI 흐름·신규 기능·네트워크) 재검증 통과. 아울러 e2e_core에서 원본 백업/복구 워커(QThread) 완료 시그널 emit 직후 GC가 스레드 종료 전에 C++ 객체를 파괴해 테스트가 조용히 죽던 레이스를 수정(워커 `wait()` 추가)
+- 한글 경로 AI 모델 로드 수정(v1.4.1): OpenCV dnn이 Windows에서 ANSI 코드페이지로 경로를 열어, 포터블을 한글 폴더(예: 바탕 화면)에 풀면 "Can't read ONNX file" 오류로 사람·동물 분석이 실패하던 문제를 수정. `ai._loadable_path()`가 모델 경로에 비-ASCII 문자가 있으면 ASCII 전용 임시 폴더(`%TEMP%\PhotoNest_models`)로 복사한 사본을 로드하고, ASCII 경로는 그대로 사용. `tools/test_korean_models.py` 10개 항목(한글 경로 복사·엔진 생성·검출 실행·ASCII 회귀) 통과, 회귀(신규 기능 62개·코어 E2E) 재검증 통과
 - 배포판: `dist\PhotoNest-Setup-1.4.0.exe` 무인 설치/제거(제거 후 데이터 폴더 `%LOCALAPPDATA%\PhotoNest` 유지, 설치 폴더는 삭제 확인), 설치판 실행(데이터 `%LOCALAPPDATA%\PhotoNest\data`, 모드 installed), 포터블 zip 압축 해제 후 실행(데이터 `PhotoNest\data`, 모드 portable), 세 빌드(소스 트리·설치판·포터블) 모두 `--smoke-test` 통과(30장 스캔·AI·10종 확장자 썸네일/미리보기·9개 페이지·뷰어, 네트워크 주소 해석·스캔 상태 기록·배너 숨김 포함), exe/설치 프로그램 버전 리소스 1.4.0 확인
 - 배포 파일 SHA-256(2026-12-31 v1.4.0 빌드, 프로젝트 README가 기준 — zip 안의 README 사본은 빌드 시점 차이가 있어 해시가 다를 수 있음):
   - `PhotoNest-Setup-1.4.0.exe`: `A7E6A1ACA88BA07423B13EE5393FBE98960B021A2DC8438374C2360569C38FC6`

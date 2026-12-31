@@ -47,6 +47,40 @@ def models_present() -> bool:
     return all(p.exists() and p.stat().st_size > 100_000 for p in (YUNET_PATH, SFACE_PATH, YOLOX_PATH))
 
 
+def _loadable_path(p: Path) -> Path:
+    """OpenCV dnn은 Windows에서 비-ASCII(한글 등) 경로를 열지 못한다(ANSI 코드페이지 문제).
+
+    경로에 비-ASCII 문자가 있으면 모델을 ASCII 전용 임시 폴더로 복사한 경로를 반환하고,
+    ASCII 경로면 원본 경로를 그대로 반환한다.
+    """
+    try:
+        if p.exists() and str(p).isascii():
+            return p
+        if not p.exists():
+            return p
+    except OSError:
+        return p
+    import os
+    import shutil
+    import tempfile
+    cand = Path(tempfile.gettempdir()) / "PhotoNest_models"
+    if not str(cand).isascii():
+        alt = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "Temp" / "PhotoNest_models"
+        if str(alt).isascii():
+            cand = alt
+    if not str(cand).isascii():
+        return p  # ASCII 경로를 만들 수 없으면 원본으로 시도
+    try:
+        cand.mkdir(parents=True, exist_ok=True)
+        dst = cand / p.name
+        src_size = p.stat().st_size
+        if not (dst.exists() and dst.stat().st_size == src_size):
+            shutil.copy2(p, dst)
+        return dst
+    except OSError:
+        return p
+
+
 def download_models(progress_cb=None) -> bool:
     """모델 파일이 없으면 내려받는다. (배포 시 models/ 폴더를 함께 넣으면 불필요)"""
     import urllib.request
@@ -96,8 +130,8 @@ def load_rgb(path: str, max_side: int = 1600) -> np.ndarray | None:
 class FaceEngine:
     def __init__(self):
         self.detector = cv2.FaceDetectorYN.create(
-            str(YUNET_PATH), "", (320, 320), FACE_MIN_SCORE, 0.3, 5000)
-        self.recognizer = cv2.FaceRecognizerSF.create(str(SFACE_PATH), "")
+            str(_loadable_path(YUNET_PATH)), "", (320, 320), FACE_MIN_SCORE, 0.3, 5000)
+        self.recognizer = cv2.FaceRecognizerSF.create(str(_loadable_path(SFACE_PATH)), "")
 
     def detect(self, rgb: np.ndarray):
         """반환: list of dict(x,y,w,h 정규화, score, vec(float32 128, L2 정규화), crop_jpeg bytes)"""
@@ -142,7 +176,7 @@ class FaceEngine:
 # ------------------------------------------------------------------ 동물 (YOLOX)
 class AnimalEngine:
     def __init__(self):
-        self.net = cv2.dnn.readNet(str(YOLOX_PATH))
+        self.net = cv2.dnn.readNet(str(_loadable_path(YOLOX_PATH)))
         self.net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)
         self.net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)
         self.mean = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(1, 1, 3)
