@@ -75,7 +75,7 @@ check("검색어 지우면 전체 복귀", len(win.photos_page.timeline.items) =
 
 # ------------------------------------------------------------------ 2) 필터(사람/동물/태그/즐겨찾기)
 people = db.people_list(win.conn)
-check("인물 2명", len(people) == 2)
+check("강아지를 제외한 인물 1명", len(people) == 1)
 pid = people[0]["id"]
 win.people_page.open_photos.emit(app_mod.PhotoFilter(person_id=pid))
 pump(300)
@@ -85,6 +85,18 @@ animals = db.animals_list(win.conn)
 win.animals_page.open_photos.emit(app_mod.PhotoFilter(animal="cat"))
 pump(300)
 check("동물 클릭 → 고양이 사진 1장", len(win.photos_page.timeline.items) == 1)
+from unittest.mock import patch
+from PySide6.QtWidgets import QInputDialog
+for old, new in (("cat", "bear"), ("bear", "cat")):
+    win.animals_page.open_photos.emit(app_mod.PhotoFilter(animal=old))
+    pump(150)
+    page = win.photos_page
+    page.timeline.select_all()
+    check("동물 종류 수정 버튼 표시", page.edit_animal.isVisible())
+    with patch.object(QInputDialog, "getItem", return_value=(db.ANIMAL_LABELS[new], True)):
+        page.edit_animal.click()
+    check("종류 수정 후 기존 목록에서 제거", not page.timeline.items)
+    check("다른 동물 유지", {a["label"] for a in db.animals_list(win.conn)} == {new, "dog"})
 win.tags_page.open_photos.emit(app_mod.PhotoFilter(tag="가족여행"))
 pump(300)
 check("태그 보기 → 태그 사진 수 일치", len(win.photos_page.timeline.items) == tag_cnt)
@@ -125,7 +137,7 @@ favs2 = win.conn.execute("SELECT COUNT(*) c FROM photos WHERE missing=0 AND favo
 check("사이드바 즐겨찾기 수 갱신", f"즐겨찾기 {favs2}장" in win.lbl_lib_sub.text(), win.lbl_lib_sub.text())
 
 # ------------------------------------------------------------------ 4) 사람 이름 변경/합치기/숨기기 (DB + 페이지)
-db.rename_person(win.conn, people[1]["id"], "테디")
+db.rename_person(win.conn, people[0]["id"], "테디")
 win.people_page.refresh()
 pump(200)
 check("인물 이름 변경 반영", any((p["name"] or "") == "테디" for p in db.people_list(win.conn)))
@@ -173,7 +185,8 @@ win.start_ai()
 check("증분 AI 완료", wait_until(lambda: not win.ai_running, 120))
 pump(400)
 check("증분 AI 후 대기 0장", db.ai_stats(win.conn)["pending"] == 0)
-check("증분 AI 후 인물/동물 유지", len(db.people_list(win.conn)) == 2 and len(db.animals_list(win.conn)) == 1)
+check("증분 AI 후 인물/동물 유지", len(db.people_list(win.conn)) == 1 and
+      {a["label"] for a in db.animals_list(win.conn)} == {"dog", "cat"})
 
 # ------------------------------------------------------------------ 7) 카탈로그 백업 (UI 버튼 경로)
 win.show_page("settings")

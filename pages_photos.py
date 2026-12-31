@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from PySide6.QtCore import QSize, QStringListModel, Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QCompleter, QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
-                               QPushButton, QVBoxLayout, QWidget)
+                               QInputDialog, QPushButton, QVBoxLayout, QWidget)
 
 import db
 import icons
@@ -151,7 +151,10 @@ class PhotosPage(QWidget):
         b_clear = QPushButton("선택 해제")
         b_clear.setObjectName("ghost")
         b_clear.clicked.connect(lambda: self.timeline.clear_selection())
-        for b in (b_tag, b_fav, b_clear):
+        self.edit_animal = QPushButton("동물 종류 수정")
+        self.edit_animal.setObjectName("soft")
+        self.edit_animal.clicked.connect(self._correct_animal)
+        for b in (self.edit_animal, b_tag, b_fav, b_clear):
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             sb.addWidget(b)
         self.selbar.hide()
@@ -223,8 +226,27 @@ class PhotosPage(QWidget):
 
     # ------------------------------------------------------------------ 선택/동작
     def _on_selection(self, count: int):
+        self.edit_animal.setVisible(bool(self.filter.animal))
         self.lbl_sel.setText(f"{count:,}장 선택됨")
         self.selbar.setVisible(count > 0)
+
+    def _correct_animal(self):
+        old = self.filter.animal
+        ids = self.timeline.selected_ids()
+        if not ids or not old:
+            return
+        labels = {name: key for key, name in db.ANIMAL_LABELS.items() if key != old}
+        labels["이 분류만 제거"] = None
+        name, ok = QInputDialog.getItem(
+            self, "동물 종류 수정",
+            f"선택한 {len(ids)}장의 ‘{db.ANIMAL_LABELS[old]}’ 분류를 변경합니다.\n"
+            "원본과 다른 종류의 동물 분류는 유지됩니다.", list(labels), 0, False)
+        if ok:
+            db.correct_animal(self.win.conn, ids, old, labels[name])
+            self.timeline.clear_selection()
+            self.reload(keep_scroll=True)
+            self.data_changed.emit()
+            self.win.toast("동물 분류를 수정했습니다", "success")
 
     def _on_activate(self, photo_id: int):
         ids = [it[P_ID] for it in self.timeline.items]

@@ -356,6 +356,21 @@ def _recompute_centroid(conn: sqlite3.Connection, person_id: int) -> None:
     conn.execute("UPDATE people SET centroid=?, count=? WHERE id=?", ((mean / n).astype(np.float32).tobytes(), len(rows), person_id))
 
 
+def correct_animal(conn, ids, old, new):
+    if old not in ANIMAL_LABELS or (new is not None and new not in ANIMAL_LABELS):
+        raise ValueError("지원하지 않는 동물 종류입니다.")
+    with conn:
+        if new is None:
+            conn.executemany("DELETE FROM animals WHERE photo_id=? AND label=?",
+                             ((pid, old) for pid in ids))
+            conn.executemany("UPDATE ai_done SET has_animal=EXISTS("
+                             "SELECT 1 FROM animals WHERE photo_id=?) WHERE photo_id=?",
+                             ((pid, pid) for pid in ids))
+        else:
+            conn.executemany("UPDATE animals SET label=?, conf=1 WHERE photo_id=? AND label=?",
+                             ((new, pid, old) for pid in ids))
+
+
 def animals_list(conn: sqlite3.Connection) -> list[dict]:
     rows = conn.execute(
         "SELECT a.label, COUNT(DISTINCT a.photo_id) cnt, MAX(a.conf) best_conf FROM animals a "

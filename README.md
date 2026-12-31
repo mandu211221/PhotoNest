@@ -1,4 +1,8 @@
-# PhotoNest 1.4.1
+# PhotoNest 1.4.2
+
+사람과 동물의 오분류를 줄이기 위해 얼굴과 동물 후보를 한 번 더 검사합니다. 기존 분석 기록은 그대로 유지됩니다. **동물 → 종류 → 사진 선택 → 동물 종류 수정**에서 선택한 사진의 해당 분류를 변경하거나 제거할 수 있습니다. 잘못 묶인 인물 카드는 **… → 숨기기**로 감출 수 있습니다. 전체 분석 결과를 초기화하면 직접 수정한 분류와 인물 이름도 지워집니다.
+
+**v1.4.1 포터블에서 업데이트:** 이전 버전의 자동 교체 과정이 무한 대기할 수 있습니다. 분석을 중지하고 앱을 종료한 뒤 기존 `data` 폴더를 별도로 백업하세요. 새 압축 파일을 별도 위치에 풀고, 그 안의 `PhotoNest` 폴더 내용을 기존 `PhotoNest.exe`가 있는 폴더에 덮어쓰세요. 기존 `data` 폴더는 삭제하지 마세요.
 
 Windows용 로컬 사진 정리 프로그램입니다. Immich 같은 둘러보기 화면에 어두운 글래스 스타일을 입혔고, 사진은 PC 안에서만 처리됩니다. 사진·태그·사람 이름 같은 정보는 SQLite 카탈로그에, 원본 사진은 기존 폴더 그대로 둡니다.
 
@@ -31,24 +35,24 @@ Windows용 로컬 사진 정리 프로그램입니다. Immich 같은 둘러보�
 | 둘러보기 | 날짜별 타임라인(세로·가로 사진 모두 종횡비 유지 중앙 크롭), 검색(파일 이름·태그·카메라·경로), 즐겨찾기, 태그, 사람, 동물, 뷰어(확대·이동·정보·탐색기 열기) |
 | 정리 | 완전 중복과 유사 중복 그룹, 추천 선택, 선택 항목을 `data/quarantine/<시각>/`으로 이동하고 `manifest.json`에 원래 경로 기록(자동 삭제 없음) |
 | 지도 | GPS가 있는 사진을 어두운 지도에 클러스터 마커로 표시, 마커를 누르면 사진 썸네일과 파일 이름·촬영 시각·좌표 말풍선 표시(썸네일은 로컬 캐시에서 즉시 응답, 썸네일이 없으면 원본에서 생성) |
-| AI 분석 | YuNet 얼굴 검출 + SFace 임베딩으로 같은 사람 묶기, YOLOX로 동물 검출. 모델은 로컬 ONNX라 오프라인 동작 |
+| AI 분석 | YuNet 얼굴 검출 + SFace 임베딩으로 같은 사람 묶기, YOLOX로 사람과 동물 영역 검출, MobileNetV2로 개·고양이 재확인. 모델은 로컬 ONNX라 오프라인 동작 |
 | 백업·복구 | 카탈로그(DB + 얼굴 크롭)를 zip으로 백업/복원, 원본 사진을 NAS 등으로 SHA-256 검증하며 증분 백업/복구(중단 후 이어하기) |
 | 업데이트 | GitHub Releases에서 새 버전 자동 확인(시작 시, 설정에서 끌 수 있음)과 **지금 확인** 버튼. 설치판은 새 Setup을 내려받아 실행하고, 포터블은 zip을 받아 파일을 교체한 뒤 재실행 |
 | 설정 | 시놀로지 NAS 주소·공유 폴더·하위 폴더(전체 UNC 경로 붙여넣기 가능), 연결 테스트, 라이브러리 폴더별 스캔 상태·오류·다시 스캔·제거, 백업 경로, 유사 중복 민감도, AI 상태 확인과 초기화, 자동 업데이트 확인 토글, 설정 JSON 내보내기·불러오기 |
 
 ## 배포판 받아서 실행하기 (Python 불필요)
 
-`dist\` 폴더에 두 가지 배포판이 있습니다. 둘 다 Python이나 인터넷 연결 없이 실행되며, AI 모델 3종이 안에 들어 있습니다. 지도 타일만 인터넷이 필요합니다.
+`dist\` 폴더에 두 가지 배포판이 있습니다. 둘 다 Python이나 인터넷 연결 없이 실행되며, AI 모델 4종이 안에 들어 있습니다. 지도 타일만 인터넷이 필요합니다.
 
 | 파일 | 크기 | 설명 |
 | --- | --- | --- |
-| `PhotoNest-Setup-1.4.1.exe` | 약 251 MB | 설치 프로그램. 시작 메뉴와 바탕 화면에 바로 가기를 만들고 제거 프로그램을 등록합니다. |
-| `PhotoNest-Portable-1.4.1-win64.zip` | 약 336 MB | 포터블. 압축을 풀고 `PhotoNest\PhotoNest.exe`만 실행하면 됩니다. |
+| `PhotoNest-Setup-1.4.2.exe` | 약 263 MB | 설치 프로그램. 시작 메뉴와 바탕 화면에 바로 가기를 만들고 제거 프로그램을 등록합니다. |
+| `PhotoNest-Portable-1.4.2-win64.zip` | 약 349 MB | 포터블. 압축을 풀고 `PhotoNest\PhotoNest.exe`만 실행하면 됩니다. |
 
 ### 설치판
 
-1. `PhotoNest-Setup-1.4.1.exe`를 실행합니다. 관리자 권한(UAC) 없이 현재 사용자 폴더 `%LOCALAPPDATA%\Programs\PhotoNest`에 설치됩니다.
-2. 마법사는 한국어로 표시되며, 설치가 끝나면 PhotoNest를 바로 실행할 수 있습니다. 설치 마법사와 제어판의 프로그램 목록에는 버전 1.4.1이 표시됩니다.
+1. `PhotoNest-Setup-1.4.2.exe`를 실행합니다. 관리자 권한(UAC) 없이 현재 사용자 폴더 `%LOCALAPPDATA%\Programs\PhotoNest`에 설치됩니다.
+2. 마법사는 한국어로 표시되며, 설치가 끝나면 PhotoNest를 바로 실행할 수 있습니다. 설치 마법사와 제어판의 프로그램 목록에는 버전 1.4.2가 표시됩니다.
 3. 데이터(카탈로그·썸네일·백업·격리 파일)는 `%LOCALAPPDATA%\PhotoNest\data`에 저장됩니다. 설치 폴더는 읽기 전용으로 두고 데이터는 사용자 폴더에 따로 둡니다.
 4. 제거해도 `%LOCALAPPDATA%\PhotoNest\data`의 데이터는 지워지지 않습니다. 완전히 지우려면 이 폴더를 직접 삭제하세요.
 
@@ -60,10 +64,10 @@ Windows용 로컬 사진 정리 프로그램입니다. Immich 같은 둘러보�
 
 ### 버전 표시
 
-- 사이드바 맨 위 로고 아래: `v1.4.1 · SYNOLOGY READY`
-- 창 제목: `PhotoNest v1.4.1 — 사진 관리`
-- 설정 페이지 맨 아래 **정보** 카드: `PhotoNest v1.4.1 · 포터블/설치형`과 데이터 폴더 경로, **데이터 폴더 열기** 버튼
-- `PhotoNest.exe` 파일 속성 → 자세히: 파일 버전/제품 버전 1.4.1, 설치 프로그램도 동일
+- 사이드바 맨 위 로고 아래: `v1.4.2 · SYNOLOGY READY`
+- 창 제목: `PhotoNest v1.4.2 — 사진 관리`
+- 설정 페이지 맨 아래 **정보** 카드: `PhotoNest v1.4.2 · 포터블/설치형`과 데이터 폴더 경로, **데이터 폴더 열기** 버튼
+- `PhotoNest.exe` 파일 속성 → 자세히: 파일 버전/제품 버전 1.4.2, 설치 프로그램도 동일
 
 버전 값은 `version.py`의 `VERSION` 하나만 바꾸고 다시 빌드하면 화면·exe 리소스·설치 프로그램에 함께 반영됩니다.
 
@@ -93,7 +97,8 @@ py -3.12 -m venv .venv
 
 - `face_detection_yunet_2023mar.onnx` (얼굴 검출)
 - `face_recognition_sface_2021dec.onnx` (얼굴 임베딩)
-- `object_detection_yolox_2022nov.onnx` (동물 검출, COCO 80클래스 중 10종 사용)
+- `object_detection_yolox_2022nov.onnx` (사람과 동물 10종 검출)
+- `mobilenetv2-7.onnx` ([ONNX Model Zoo MobileNetV2](https://github.com/onnx/models/tree/main/validated/vision/classification/mobilenet), Apache 2.0, `models/MobileNet-LICENSE.txt`)
 
 모델이 없어도 앱은 실행되며, AI 분석을 시작할 때 자동으로 내려받습니다.
 
@@ -152,7 +157,7 @@ SMB 접속은 Windows에 저장된 자격 증명을 그대로 사용합니다. �
 ```text
 phototagger/
   app.py            메인 창, 내비게이션, 스캔·AI·복구 진행 관리, 업데이트 확인·교체
-  version.py        앱 이름과 버전(1.4.1) 한 곳에서 관리
+  version.py        앱 이름과 버전(1.4.2) 한 곳에서 관리
   smoke.py          빌드된 exe 검증용 스모크 테스트(--smoke-test)
   netpaths.py       네트워크 주소(UNC/SMB) 정규화·해석과 접근 오류 설명
   theme.py          색상·QSS 테마
@@ -191,8 +196,8 @@ phototagger/
 빌드 순서는 다음과 같습니다.
 
 1. `packaging\version_info.txt`를 `version.py` 기준으로 만들고 PyInstaller로 `dist\PhotoNest\`(onedir, 콘솔 없음, `PhotoNest.exe`)를 만듭니다. 모델·아이콘·이미지 디코더 DLL(pillow-heif, pillow-jxl, rawpy, OpenCV)이 함께 들어가고, Chromium 디버그 자원과 영어·한국어 외 로케일은 제외합니다.
-2. `dist\PhotoNest\`를 복사해 `portable.flag`와 이 README를 넣고 `dist\PhotoNest-Portable-1.4.1-win64.zip`으로 압축합니다.
-3. Inno Setup으로 `packaging\installer.iss`를 컴파일해 `dist\PhotoNest-Setup-1.4.1.exe`를 만듭니다. 설치 프로그램은 `PrivilegesRequired=lowest`라 관리자 권한 없이 설치되며, 기본 설치 위치는 `%LOCALAPPDATA%\Programs\PhotoNest`입니다.
+2. `dist\PhotoNest\`를 복사해 `portable.flag`와 이 README를 넣고 `dist\PhotoNest-Portable-1.4.2-win64.zip`으로 압축합니다.
+3. Inno Setup으로 `packaging\installer.iss`를 컴파일해 `dist\PhotoNest-Setup-1.4.2.exe`를 만듭니다. 설치 프로그램은 `PrivilegesRequired=lowest`라 관리자 권한 없이 설치되며, 기본 설치 위치는 `%LOCALAPPDATA%\Programs\PhotoNest`입니다.
 
 ### 빌드 결과 검증
 
@@ -230,7 +235,14 @@ $env:PYTHONIOENCODING = "utf-8"
 - `test_new_features.py`는 별도 데이터 폴더(`test_lib/newfeat_data`)에서 실행되며, 스캔 병렬화 결과 무결성, 배너 닫기(X) 버튼, 사이드바 스캔 중지 버튼, 라이브러리 폴더 관리 대화상자 수동 스캔(폴더별 [지금 스캔]·[모두 스캔]), 자동 업데이트 확인 가드(모드·토글·스모크), 설정 백업/복원, 업데이트 토글 저장을 검증합니다.
 - `test_map_popup.py`는 별도 데이터 폴더(`test_lib/mappop_data`)에서 실행되며, `appthumb://` 커스텀 스킴 등록(멱등), 썸네일 바이트 생성·캐시, 스킴 핸들러 응답(정상 JPEG/없는 ID/잘못된 ID), 실제 QtWebEngine 페이지에서의 이미지 로딩, 팝업 HTML 템플릿을 검증합니다.
 
-최근 검증 결과는 다음과 같습니다.
+### v1.4.2 검증
+
+- `tools/test_pet_filter.py`: 사람과 동물이 함께 있는 경우의 영역 판정, 실제 사진 분류, 여러 사진의 동물 분류 변경·제거를 검사합니다.
+- 소스·설치판(별도 테스트 데이터 폴더)·한글 경로 포터블에서 30장 분석 통과. 사람 사진 3장은 한 인물로 묶였고, 이전에 인물로 잡히던 강아지 사진은 개로, 고양이 두 마리가 찍힌 사진은 고양이로 분류됐습니다.
+- `PhotoNest-Setup-1.4.2.exe` SHA-256: `B1D8D766F911F630F73F08E130918DB020CEF987198EA2AFF0BD44462CC2F59E`
+- `PhotoNest-Portable-1.4.2-win64.zip` SHA-256: `928A7AB04AD1B376342BCBC26BD001B0DE8FB366825C0A5EFDE9FD9C125D694B`
+
+### 이전 버전 검증 기록
 
 - 코어 E2E: 30장 스캔(10종 확장자), GPS 13장, 라이브 포토 2종 감지, 중복 3그룹, AI 30장 약 3초(얼굴 4개·인물 2명, 고양이 1장), 카탈로그 백업/검증/복구, 원본 백업 30장과 복구 후 SHA-256 일치, 재실행 시 30장 모두 건너뛰기
 - UI 흐름: 검색·필터·뷰어(즐겨찾기, 태그 추가/삭제, 이동), 사람 이름 변경, 모든 사진의 썸네일·미리보기 생성, 격리와 재스캔, 증분 AI, 설정 저장, 카탈로그·원본 백업과 복구 통과

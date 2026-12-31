@@ -82,7 +82,8 @@ def ensure_utf8_bom(p: Path) -> None:
 
 def run_pyinstaller() -> Path:
     for req in ("models/face_detection_yunet_2023mar.onnx", "models/face_recognition_sface_2021dec.onnx",
-                "models/object_detection_yolox_2022nov.onnx", "photonest.ico", "photonest.png"):
+                "models/object_detection_yolox_2022nov.onnx", "models/mobilenetv2-7.onnx",
+                "models/MobileNet-LICENSE.txt", "photonest.ico", "photonest.png"):
         if not (ROOT / req).exists():
             raise SystemExit(f"빌드에 필요한 파일이 없습니다: {req}")
     write_version_info()

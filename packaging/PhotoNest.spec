@@ -22,6 +22,8 @@ import pillow_jxl  # noqa: E402
 SP = Path(pillow_jxl.__file__).resolve().parent.parent
 
 datas = [
+    (str(ROOT / "models" / "mobilenetv2-7.onnx"), "models"),
+    (str(ROOT / "models" / "MobileNet-LICENSE.txt"), "models"),
     (str(ROOT / "models" / "face_detection_yunet_2023mar.onnx"), "models"),
     (str(ROOT / "models" / "face_recognition_sface_2021dec.onnx"), "models"),
     (str(ROOT / "models" / "object_detection_yolox_2022nov.onnx"), "models"),
