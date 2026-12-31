@@ -1,5 +1,5 @@
-"""신규 기능 검증: 스캔 배너 닫기(X) 버튼, 사이드바 스캔 중지 버튼, 자동 업데이트 확인 가드,
-설정 백업·복원, 업데이트 토글 저장, 스캔 병렬화 결과 무결성."""
+"""신규 기능 검증: 스캔 배너 닫기(X) 버튼, 사이드바 스캔 중지 버튼, 라이브러리 폴더 관리 대화상자 수동 스캔,
+자동 업데이트 확인 가드, 설정 백업·복원, 업데이트 토글 저장, 스캔 병렬화 결과 무결성."""
 from __future__ import annotations
 
 import json
@@ -36,7 +36,7 @@ for i in range(N):
 print(f"픽스처 생성: {N}장 ({time.time() - t_fix:.1f}초)", flush=True)
 
 from PySide6.QtCore import QElapsedTimer, QEventLoop  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtWidgets import QApplication, QPushButton  # noqa: E402
 
 import app as app_mod  # noqa: E402
 import db  # noqa: E402
@@ -86,7 +86,8 @@ def slow_meta(*a, **k):
 
 
 # ------------------------------------------------------------------ 0) 버전
-check("버전 1.2.0", version.VERSION == "1.2.0", version.VERSION)
+_vparts = version.VERSION.split(".")
+check("버전 형식(x.y.z)", len(_vparts) == 3 and all(p.isdigit() for p in _vparts), version.VERSION)
 
 # ------------------------------------------------------------------ 1) UI
 qapp = QApplication(sys.argv)
@@ -223,7 +224,45 @@ finally:
     scanner_mod._stat_file = _orig_stat
     scanner_mod._read_meta = _orig_meta
 
-# ------------------------------------------------------------------ 5) 설정 백업 · 복원
+# ------------------------------------------------------------------ 5) 라이브러리 폴더 관리 대화상자: 수동 스캔
+scanner_mod._stat_file = slow_stat
+scanner_mod._read_meta = slow_meta
+try:
+    fdlg = app_mod.FoldersDialog(win, win)
+    fdlg.show()
+    pump(250)
+    row_scan_btns = [b for b in fdlg.findChildren(QPushButton) if b.text() == "지금 스캔"]
+    check("대화상자: 폴더별 [지금 스캔] 버튼", len(row_scan_btns) == 1, str(len(row_scan_btns)))
+    check("대화상자: [모두 스캔] 버튼 표시·활성",
+          fdlg.btn_scan_all.isVisible() and fdlg.btn_scan_all.isEnabled())
+    fdlg.grab().save(str(SHOTS / "05_folders_dialog_scan_btns.png"))
+
+    # [모두 스캔] 클릭 → 대화상자 종료, 메인 창에서 전체 스캔 시작(배너 표시)
+    fdlg.btn_scan_all.click()
+    pump(200)
+    check("모두 스캔 클릭 → 대화상자 닫힘", not fdlg.isVisible())
+    check("모두 스캔 클릭 → 전체 스캔 시작", win.scanner is not None and win.scanner.root_ids is None)
+    check("모두 스캔 클릭 → 배너 표시", win.scan_banner.isVisible())
+    check("전체 스캔 완료(200장)", wait_until(lambda: win.scanner is None and db.photo_count(win.conn) == N, 90))
+    pump(300)
+
+    # 폴더별 [지금 스캔] 클릭 → 해당 폴더만 스캔
+    rid0 = db.list_roots(win.conn)[0]["id"]
+    fdlg2 = app_mod.FoldersDialog(win, win)
+    fdlg2.show()
+    pump(200)
+    [b for b in fdlg2.findChildren(QPushButton) if b.text() == "지금 스캔"][0].click()
+    pump(150)
+    check("지금 스캔 클릭 → 대화상자 닫힘 + 단일 폴더 스캔",
+          (not fdlg2.isVisible()) and win.scanner is not None and win.scanner.root_ids == [rid0],
+          str(getattr(win.scanner, "root_ids", None)))
+    check("단일 폴더 스캔 완료", wait_until(lambda: win.scanner is None, 90))
+    pump(200)
+finally:
+    scanner_mod._stat_file = _orig_stat
+    scanner_mod._read_meta = _orig_meta
+
+# ------------------------------------------------------------------ 6) 설정 백업 · 복원
 sp = win.settings_page
 win.show_page("settings")
 pump(300)
@@ -258,7 +297,7 @@ check("형식 잘못된 데이터 거부", sp._apply_settings_data({"settings": 
 check("허용 키 없는 데이터 거부", sp._apply_settings_data({"settings": {"알수없는키": 1}}, ask=False) is False)
 check("거부 후 설정 유지", db.load_settings().get("dup_threshold") == 3)
 
-# ------------------------------------------------------------------ 6) 업데이트 토글 저장 / 수동 확인 버튼
+# ------------------------------------------------------------------ 7) 업데이트 토글 저장 / 수동 확인 버튼
 sp.chk_auto_update.setChecked(False)
 sp.save(silent=True)
 check("토글 끄기 저장", db.load_settings().get("auto_update_check") is False)

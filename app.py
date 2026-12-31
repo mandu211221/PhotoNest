@@ -102,7 +102,7 @@ class Backdrop(QWidget):
 
 
 class FoldersDialog(QDialog):
-    """라이브러리 폴더 관리 — 등록된 폴더 확인·제거 (원본 파일은 유지, 카탈로그 기록만 삭제)"""
+    """라이브러리 폴더 관리 — 등록된 폴더 확인·수동 스캔·제거 (원본 파일은 유지, 카탈로그 기록만 삭제)"""
 
     def __init__(self, win, parent=None):
         super().__init__(parent)
@@ -112,7 +112,8 @@ class FoldersDialog(QDialog):
         v = QVBoxLayout(self)
         v.setContentsMargins(18, 16, 18, 16)
         v.setSpacing(10)
-        note = QLabel("폴더를 제거해도 원본 사진 파일은 삭제되지 않습니다. 카탈로그의 사진 기록·태그·분석 결과만 지워집니다.")
+        note = QLabel("폴더를 제거해도 원본 사진 파일은 삭제되지 않습니다. 카탈로그의 사진 기록·태그·분석 결과만 지워집니다.\n"
+                      "[지금 스캔]은 해당 폴더를, [모두 스캔]은 등록된 모든 폴더를 다시 스캔합니다(증분 스캔 — 새로 추가된 파일만 모음).")
         note.setWordWrap(True)
         note.setStyleSheet("color: #8b95b5; font-size: 12px;")
         v.addWidget(note)
@@ -126,6 +127,14 @@ class FoldersDialog(QDialog):
         btn_add.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_add.clicked.connect(self._add_folder)
         btn_row.addWidget(btn_add)
+        self.btn_scan_all = QPushButton("  모두 스캔")
+        self.btn_scan_all.setObjectName("soft")
+        self.btn_scan_all.setIcon(icons.icon("rotate-ccw", "#ffffff", 15))
+        self.btn_scan_all.setIconSize(QSize(15, 15))
+        self.btn_scan_all.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_scan_all.setToolTip("등록된 모든 폴더를 다시 스캔합니다")
+        self.btn_scan_all.clicked.connect(self._scan_all)
+        btn_row.addWidget(self.btn_scan_all)
         btn_row.addStretch(1)
         btn_close = QPushButton("닫기")
         btn_close.setObjectName("ghost")
@@ -149,6 +158,9 @@ class FoldersDialog(QDialog):
     def refresh(self):
         self._clear_list()
         roots = db.list_roots(self.win.conn)
+        self.btn_scan_all.setEnabled(bool(roots))
+        self.btn_scan_all.setToolTip("등록된 모든 폴더를 다시 스캔합니다" if roots
+                                     else "스캔할 폴더가 없습니다 — 먼저 [라이브러리에 추가]로 폴더를 등록하세요")
         if not roots:
             lbl = QLabel("등록된 폴더가 없습니다. [라이브러리에 추가]로 사진 폴더를 등록하세요.")
             lbl.setObjectName("muted")
@@ -178,6 +190,12 @@ class FoldersDialog(QDialog):
         lbl_info.setStyleSheet("color: #8b95b5; font-size: 11px;")
         col.addWidget(lbl_info)
         h.addLayout(col, 1)
+        b_scan = QPushButton("지금 스캔")
+        b_scan.setObjectName("ghost")
+        b_scan.setCursor(Qt.CursorShape.PointingHandCursor)
+        b_scan.setToolTip("이 폴더를 다시 스캔합니다 (증분 스캔 — 새로 추가된 파일을 모음)")
+        b_scan.clicked.connect(lambda _=False, x=rid: self._scan_now([x]))
+        h.addWidget(b_scan)
         b_del = QPushButton("제거")
         b_del.setObjectName("ghost")
         b_del.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -194,6 +212,17 @@ class FoldersDialog(QDialog):
     def _remove(self, rid: int, path: str):
         if self.win.remove_library_root(rid, path):
             self.refresh()
+
+    def _scan_now(self, root_ids: list[int] | None):
+        """수동 스캔 — 대화상자를 닫아 메인 창의 스캔 배너와 진행 상태가 보이게 한다."""
+        self.accept()
+        self.win.start_scan(root_ids)
+
+    def _scan_all(self):
+        if not db.list_roots(self.win.conn):
+            self.win.toast("스캔할 라이브러리 폴더가 없습니다 — 먼저 [라이브러리에 추가]로 폴더를 등록하세요", "warning")
+            return
+        self._scan_now(None)
 
 
 class MainWindow(QMainWindow):
@@ -346,7 +375,7 @@ class MainWindow(QMainWindow):
         self.btn_folders.setIcon(icons.icon("folder", "#cfd6ee", 15))
         self.btn_folders.setIconSize(QSize(15, 15))
         self.btn_folders.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_folders.setToolTip("등록된 사진 폴더를 확인하거나 제거합니다 (원본 파일은 유지)")
+        self.btn_folders.setToolTip("등록된 사진 폴더를 확인·스캔하거나 제거합니다 (원본 파일은 유지)")
         self.btn_folders.clicked.connect(self.open_folders_dialog)
         sc.addWidget(self.btn_folders)
         sb.addWidget(side_card)
